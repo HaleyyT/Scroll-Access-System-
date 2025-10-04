@@ -1,0 +1,14 @@
+# Build outputs & caches
+/build/
+.gradle/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS junk
+.DS_Store
