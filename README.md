@@ -1,4 +1,4 @@
-# Currency Converter
+# Virtual Scroll Access System
 
 **Team Members:**
 - Student A : [Martin Liu]
@@ -22,7 +22,7 @@ gradle build
 
 ### Running the Application
 ```bash
-# Run the Currency Converter application
+# Run the Virtual Scroll Access System
 ./gradlew run
 
 # Alternative using system Gradle
@@ -36,7 +36,7 @@ gradle run
 ```
 
 ### Test Report
-found in: build/reports/jacoco/test/html/index.html
+Found in path: build/reports/jacoco/test/html/index.html
 
 ### Development Commands
 ```bash
