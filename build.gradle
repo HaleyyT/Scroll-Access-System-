@@ -30,6 +30,10 @@ test {
 
 }
 
+dependencies {
+    implementation 'org.json:json:20231013' // Replace with the latest version
+}
+
 jacoco {
     toolVersion = "0.8.13"
 }
