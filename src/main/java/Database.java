@@ -1,0 +1,84 @@
+import java.io.File;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public class Database {
+    private final String DATABASE = "database";
+
+    private static Database instance;
+    private JSONObject dbFilesystem; 
+
+    private Database() {
+        // initialisation code
+
+        this.dbFilesystem = new JSONObject();
+        // iteration 1 implementation: hardcode root db as "./database/"
+        initDB(dbFilesystem, DATABASE);
+    }
+
+    /**
+    * Initialises a database in the users filesystem at the specified path if it doesn't already exist,
+    * else loads the database into memory
+    *
+    * Throws error if directory creation failed, or there was a failure when trying to load pre-existing directory
+    */
+    private File initDB(JSONObject dbFilesystem, String path) {
+        
+        File root = new File(path);
+        
+        // if db already exists in memory
+        if (root.mkdir()) {
+            System.out.printf("Successfully created db at %s\n", path);
+        } else if (root.isDirectory()) {
+            loadDB(root);
+        } else {
+            throw new Error("Failed to create a directory: " + path + "\nDo you have write permissions?");
+        }
+        return root;
+    }
+
+    /**
+     * Load existing database into memory. Expects a standardised relational DB schema
+     * 
+     * Throws error if `path` does not exist or is not a directory
+     * 
+     */
+    private void loadDB(File path) {
+        // JSONArray
+        // dbFilesystem.put(path.getName(), new JSONObject());
+        System.out.println("loading DB... (placeholder for logic to be implemented)");
+    }
+
+    // add saveDB method?
+
+   
+
+    public static Database getInstance() {
+        if (instance == null) {
+            return new Database();
+        }
+        return instance;
+    }
+
+    private static void main(String[] args) {
+    }
+}
+
+/* 
+{
+    "root": {
+        "user": {
+            "uid1": {user attributes here},
+            "uid2": {user attributes here}, ...
+        },
+        "user_password": {
+            "uid1": encryptedPwd1,
+            "uid2": encryptedPwd2,...
+        },
+        "user_scrolls": {
+            e
+        }
+        ""
+    }
+}
+*/
