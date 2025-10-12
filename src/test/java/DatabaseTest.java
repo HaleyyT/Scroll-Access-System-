@@ -122,23 +122,23 @@ public class DatabaseTest {
     }
     
     /**
-     * Test Case 5: loadDB loads valid schema directories correctly
-     * Expected: Should recognize and load expected schema directories
+     * Test Case 5: loadDB loads valid schema files correctly
+     * Expected: Should recognize and load expected schema files (.json)
      */
     @Test
-    @DisplayName("Should load valid schema directories correctly")
+    @DisplayName("Should load valid schema files correctly")
     void testLoadValidSchema() throws Exception {
 
         File schemaDir = new File(TEST_DB_NAME);
         schemaDir.mkdir();
         
-        File userAccountDir = new File(schemaDir, "user_account");
-        File accountPasswordDir = new File(schemaDir, "account_password");
-        File accountUploadDir = new File(schemaDir, "account_upload");
+        File usersFile = new File(schemaDir, Schema.USERS.tableName());
+        File scrollsFile = new File(schemaDir, Schema.SCROLLS.tableName());
+        File passwordsFile = new File(schemaDir, Schema.PASSWORDS.tableName());
         
-        assertTrue(userAccountDir.mkdir(), "Should create user_account directory");
-        assertTrue(accountPasswordDir.mkdir(), "Should create account_password directory");
-        assertTrue(accountUploadDir.mkdir(), "Should create account_upload directory");
+        assertTrue(usersFile.createNewFile(), "Should create users.json file");
+        assertTrue(scrollsFile.createNewFile(), "Should create scrolls.json file");
+        assertTrue(passwordsFile.createNewFile(), "Should create passwords.json file");
         
         Database db = Database.getInstance();
         
@@ -147,41 +147,36 @@ public class DatabaseTest {
         JSONObject database = db.getDB();
         JSONArray schemaArray = database.getJSONArray(TEST_DB_NAME);
         
-        // Check that all expected directories are present
-        assertTrue(schemaArray.length() >= 3, "Schema array should contain at least 3 directories");
+        // Check that all expected files are present
         
-        boolean hasUserAccount = false;
-        boolean hasAccountPassword = false;
-        boolean hasAccountUpload = false;
+        boolean hasUsers = false;
+        boolean hasScrolls = false;
+        boolean hasPasswords = false;
         
         for (int i = 0; i < schemaArray.length(); i++) {
-            String dirName = schemaArray.getString(i);
-            switch (dirName) {
-                case "user_account":
-                    hasUserAccount = true;
-                    break;
-                case "account_password":
-                    hasAccountPassword = true;
-                    break;
-                case "account_upload":
-                    hasAccountUpload = true;
-                    break;
+            String fileName = schemaArray.getString(i);
+            if (fileName.equals(Schema.USERS.tableName())) {
+                hasUsers = true;
+            } else if (fileName.equals(Schema.SCROLLS.tableName())) {
+                hasScrolls = true;
+            } else if (fileName.equals(Schema.PASSWORDS.tableName())) {
+                hasPasswords = true;
             }
         }
         
-        assertTrue(hasUserAccount, "Schema array should contain 'user_account'");
-        assertTrue(hasAccountPassword, "Schema array should contain 'account_password'");
-        assertTrue(hasAccountUpload, "Schema array should contain 'account_upload'");
+        assertTrue(hasUsers, "Schema array should contain 'users.json'");
+        assertTrue(hasScrolls, "Schema array should contain 'scrolls.json'");
+        assertTrue(hasPasswords, "Schema array should contain 'passwords.json'");
 
     }
     
     
     /**
-     * Test Case 6: loadDB handles files gracefully without breaking
-     * Expected: Should ignore files and continue loading directories
+     * Test Case 6: loadDB handles unknown files gracefully without breaking
+     * Expected: Should ignore unknown files and continue loading valid schema files
      */
     @Test
-    @DisplayName("Should handle files in schema directory gracefully")
+    @DisplayName("Should handle unknown files in schema directory gracefully")
     void testLoadFilesInSchemaDirectory() throws Exception {
         File schemaDir = new File(TEST_DB_NAME);
         schemaDir.mkdir();
@@ -189,20 +184,20 @@ public class DatabaseTest {
         File invalidFile = new File(schemaDir, "invalid_file.txt");
         invalidFile.createNewFile();
         
-        File userAccountDir = new File(schemaDir, "user_account");
-        userAccountDir.mkdir();
+        File usersFile = new File(schemaDir, Schema.USERS.tableName());
+        usersFile.createNewFile();
         
         // Should not throw exception, should handle gracefully
         // Important if we decide in future to throw some exception - must not halt program
         Database db = Database.getInstance();
         assertNotNull(db, "Database instance should not be null");
         
-        // Verify that the valid directory is loaded but the file is ignored
+        // Verify that the valid file is loaded but invalid_file.txt is ignored
         JSONObject database = db.getDB();
         JSONArray schemaArray = database.getJSONArray(TEST_DB_NAME);
         
-        assertEquals(1, schemaArray.length(), "Schema array should contain only the directory, not the file");
-        assertEquals("user_account", schemaArray.getString(0), "Schema array should contain user_account");
+        assertEquals(1, schemaArray.length(), "Schema array should contain only the valid file, not invalid_file.txt");
+        assertEquals(Schema.USERS.tableName(), schemaArray.getString(0), "Schema array should contain users.json");
     }
     
     /**

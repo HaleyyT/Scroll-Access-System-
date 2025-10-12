@@ -7,6 +7,7 @@ import org.json.JSONObject;
 
 public class Database {
     // private int table_count; // decide: know at compile time?
+    private final String UPLOADS = "uploads";
 
     private static Database instance;
     private JSONObject dbFilesystem; 
@@ -59,28 +60,36 @@ public class Database {
         for (File table: schemaContents) {
             String fname = table.getName();
 
-            if (table.isDirectory()) {
+            if (table.isFile()) {
                 Schema schemaValue = getSchemaFromFName(fname);
 
-                switch(schemaValue) {
-                    case USER_ACCOUNT:
-                        System.out.println("found user_account!");
-                        schemaArray.put(fname);
-                        break;
-                    case ACCOUNT_PASSWORD:
-                        System.out.println("Found account_password!");
-                        schemaArray.put(fname);
-                        break;
-                    case ACCOUNT_UPLOAD:
-                        System.out.println("Found account_upload");
-                        schemaArray.put(fname);
-                        break;
-                    default:
-                        System.out.println("Found something else... What is '" + fname + "'?");
+                if (schemaValue != null) {
+                    switch(schemaValue) {
+                        case USERS:
+                            System.out.println("found users!");
+                            schemaArray.put(fname);
+                            break;
+                        case SCROLLS:
+                            System.out.println("Found scrolls");
+                            schemaArray.put(fname);
+                            break;
+                        case PASSWORDS:
+                            System.out.println("Found passwords");
+                            schemaArray.put(fname);
+                            break;
+                        default:
+                            // Should never reach here if getSchemaFromFName works correctly
+                            break;
+                    }
+                } else {
+                    System.out.println("Found a file not in Schema enum... What is '" + fname + "'?");
                 }
+            } else if (table.getName().equals(UPLOADS)) {
+                File uploadsDir = new File(UPLOADS);
+                // handle uploads directory
             } else {
-                // Yet to implement how to handle files. Delete?
-                System.out.println("Warning: Found unexpected file in schema directory: " + fname + ". Ignoring.");
+                // Yet to implement how to handle directories. Delete?
+                System.out.println("Warning: Found unexpected directory in database: " + fname + ". Ignoring.");
             }
         }
         this.dbFilesystem.put(path.toString(), schemaArray);
