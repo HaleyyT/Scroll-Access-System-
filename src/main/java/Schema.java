@@ -1,8 +1,8 @@
 public enum Schema {
     DATABASE ("database"),
-    USERS ("users.json"),
-    SCROLLS ("scrolls.json"),
-    PASSWORDS("passwords.json");
+    USERS ("user.json"),
+    SCROLLS ("scroll.json"),
+    PASSWORDS("password.json");
     
     private final String tableName;
 
