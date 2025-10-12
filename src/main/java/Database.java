@@ -1,10 +1,11 @@
 import java.io.File;
+import java.nio.file.Path;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-public class Database {
-    private final String DATABASE = "database";
 
+
+public class Database {
     // private int table_count; // decide: know at compile time?
 
     private static Database instance;
@@ -15,7 +16,7 @@ public class Database {
 
         this.dbFilesystem = new JSONObject();
         // iteration 1 implementation: hardcode root db as "./database/"
-        initDB(dbFilesystem, DATABASE);
+        initDB(dbFilesystem, Schema.DATABASE.tableName());
     }
 
     /**
@@ -30,7 +31,11 @@ public class Database {
         
         // if db already exists in memory
         if (root.mkdir()) {
+            // createDB(root);
             System.out.printf("Successfully created db at %s\n", path);
+
+
+
         } else if (root.isDirectory()) {
             loadDB(root);
         } else {
@@ -38,6 +43,8 @@ public class Database {
         }
         return root;
     }
+
+
 
     /**
      * Load existing database into memory. Expects a standardised relational DB schema
@@ -53,16 +60,18 @@ public class Database {
             String fname = table.getName();
 
             if (table.isDirectory()) {
-                switch(fname) {
-                    case "user_account":
+                Schema schemaValue = getSchemaFromFName(fname);
+
+                switch(schemaValue) {
+                    case USER_ACCOUNT:
                         System.out.println("found user_account!");
                         schemaArray.put(fname);
                         break;
-                    case "account_password":
+                    case ACCOUNT_PASSWORD:
                         System.out.println("Found account_password!");
                         schemaArray.put(fname);
                         break;
-                    case "account_upload":
+                    case ACCOUNT_UPLOAD:
                         System.out.println("Found account_upload");
                         schemaArray.put(fname);
                         break;
@@ -70,7 +79,7 @@ public class Database {
                         System.out.println("Found something else... What is '" + fname + "'?");
                 }
             } else {
-                // Handle files gracefully - log warning but continue
+                // Yet to implement how to handle files. Delete?
                 System.out.println("Warning: Found unexpected file in schema directory: " + fname + ". Ignoring.");
             }
         }
@@ -79,6 +88,19 @@ public class Database {
     }
 
     // add saveDB method?
+    
+    /**
+     * Looks in the schema enum for a match with directories in the physical db.
+     * Returns null if the filename provided by `fname` is not a table in the scheme on disk
+     */
+    private Schema getSchemaFromFName(String fname) {
+        for (Schema schema : Schema.values()) {
+            if (schema.tableName().equals(fname)) {
+                return schema;
+            }
+        }
+        return null; // or throw exception if path not found
+    }
     
     public JSONObject getDB() {
         return this.dbFilesystem;
