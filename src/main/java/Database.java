@@ -5,6 +5,8 @@ import org.json.JSONObject;
 public class Database {
     private final String DATABASE = "database";
 
+    // private int table_count; // decide: know at compile time?
+
     private static Database instance;
     private JSONObject dbFilesystem; 
 
@@ -44,9 +46,42 @@ public class Database {
      * 
      */
     private void loadDB(File path) {
-        // JSONArray
-        // dbFilesystem.put(path.getName(), new JSONObject());
-        System.out.println("loading DB... (placeholder for logic to be implemented)");
+        // TODO: use recursive directory 'walk' method
+        File[] schemaContents = path.listFiles();
+        JSONArray schemaArray = new JSONArray();
+        for (File table: schemaContents) {
+            try {
+                String fname = table.getName();
+    
+                if (table.isDirectory()) {
+                    switch(fname) {
+                        case "user_account":
+                            System.out.println("found user_account!");
+                            schemaArray.put(fname);
+                            break;
+                        case "account_password":
+                            System.out.println("Found account_password!");
+                            schemaArray.put(fname);
+                            break;
+                        case "account_upload":
+                            System.out.println("Found account_upload");
+                            schemaArray.put(fname);
+                            break;
+                        default:
+                            System.out.println("Found something else... What is '" + fname + "'?");
+                    }
+                } else {
+                    throw new Exception("Shouldn't be any files in here, only directories. Found " + fname);
+                }
+                
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+            } 
+        }
+        this.dbFilesystem.put(path.toString(), schemaArray);
+        
+
+
     }
 
     // add saveDB method?
@@ -60,7 +95,9 @@ public class Database {
         return instance;
     }
 
-    private static void main(String[] args) {
+    public static void main(String[] args) {
+        Database db = Database.getInstance();
+        System.out.println(db.dbFilesystem.toString());
     }
 }
 
