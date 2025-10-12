@@ -1,5 +1,6 @@
 import java.io.File;
-import java.nio.file.Path;
+import java.io.FileWriter;
+import java.io.IOException;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -7,7 +8,7 @@ import org.json.JSONObject;
 
 public class Database {
     // private int table_count; // decide: know at compile time?
-    private final String UPLOADS = "uploads";
+    public final String UPLOADS = "uploads";
 
     private static Database instance;
     private JSONObject dbFilesystem; 
@@ -30,17 +31,22 @@ public class Database {
         
         File root = new File(path);
         
-        // if db already exists in memory
-        if (root.mkdir()) {
-            // createDB(root);
-            System.out.printf("Successfully created db at %s\n", path);
-
-
-
-        } else if (root.isDirectory()) {
+        // Check if path exists and is a directory (load existing DB)
+        if (root.exists() && root.isDirectory()) {
             loadDB(root);
-        } else {
+        } 
+        // Check if path exists but is a file (error case)
+        else if (root.exists() && !root.isDirectory()) {
             throw new Error("Failed to create a directory: " + path + "\nDo you have write permissions?");
+        } 
+        // Path doesn't exist, create new DB
+        else {
+            if (root.mkdir()) {
+                createDB(root);
+                System.out.printf("Successfully created db at %s\n", path);
+            } else {
+                throw new Error("Failed to create a directory: " + path + "\nDo you have write permissions?");
+            }
         }
         return root;
     }
@@ -54,8 +60,8 @@ public class Database {
      * 
      */
     private void loadDB(File path) {
-        // TODO: use recursive directory 'walk' method
         File[] schemaContents = path.listFiles();
+        
         JSONArray schemaArray = new JSONArray();
         for (File table: schemaContents) {
             String fname = table.getName();
@@ -85,8 +91,8 @@ public class Database {
                     System.out.println("Found a file not in Schema enum... What is '" + fname + "'?");
                 }
             } else if (table.getName().equals(UPLOADS)) {
-                File uploadsDir = new File(UPLOADS);
-                // handle uploads directory
+                // Handle uploads directory - currently just ignoring it
+                System.out.println("Found uploads directory");
             } else {
                 // Yet to implement how to handle directories. Delete?
                 System.out.println("Warning: Found unexpected directory in database: " + fname + ". Ignoring.");
@@ -95,8 +101,47 @@ public class Database {
         this.dbFilesystem.put(path.toString(), schemaArray);
         
     }
+    private void createDB(File root) {
+        System.out.println("dutty!");
 
-    // add saveDB method?
+        // create the schema
+        JSONArray schemaArray = new JSONArray();
+        for (int i = 0; i < Schema.values().length; i++) {
+            Schema table = Schema.values()[i];
+            if (table == Schema.DATABASE) continue;
+
+            schemaArray.put(table.tableName());
+        }
+        this.dbFilesystem.put(root.toString(), schemaArray);
+        this.dbFilesystem.put(UPLOADS, UPLOADS);
+
+        // create the filestructure
+        try {
+            for (int i = 0; i < Schema.values().length; i++) {
+                Schema table = Schema.values()[i];
+                if (table == Schema.DATABASE) continue;
+                
+                File tableFile = new File(root, table.tableName());
+                if (tableFile.createNewFile()) {
+                    // Initialize the file with an empty JSON object
+                    try (FileWriter writer = new FileWriter(tableFile)) {
+                        writer.write("{}");
+                    }
+                    System.out.println("Created table file: " + table.tableName());
+                }
+            }
+            
+            // Create uploads directory
+            File uploadsDir = new File(root, UPLOADS);
+            if (uploadsDir.mkdir()) {
+                System.out.println("Created uploads directory");
+            }
+        } catch (IOException e) {
+            throw new Error("Failed to create database file structure: " + e.getMessage());
+        }
+    }
+
+    // TODO: add saveDB method?
     
     /**
      * Looks in the schema enum for a match with directories in the physical db.
