@@ -3,6 +3,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+
+import javax.xml.crypto.Data;
+
 import java.lang.reflect.Field;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -14,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Tests follow TDD principles to verify database creation, loading, and error handling
  */
 public class DatabaseTest {
+    // note, TEST_DB_NAME should be the same as DATABASE in the enum.
     
     private static final String TEST_DB_NAME = "database";
     
@@ -62,6 +66,36 @@ public class DatabaseTest {
         assertNotNull(db, "Database instance should not be null");
         assertTrue(dbDir.exists(), "Database directory should be created");
         assertTrue(dbDir.isDirectory(), "Database path should be a directory");
+        deleteDirectory(dbDir);
+
+    }
+
+    @Test
+    @DisplayName("Should create all schema tables as empty json files and create the uploads directory")
+    void testCreateDatabaseStructure() {
+        File dbDir = new File(TEST_DB_NAME);
+        File uploadsDir = new File(dbDir, "uploads");
+
+        if (dbDir.exists()) {
+            deleteDirectory(dbDir);
+        }
+        if (uploadsDir.exists()) {
+            deleteDirectory(uploadsDir);
+        }
+
+        Database db = Database.getInstance();
+        assertNotNull(db, "Database instance should not be null");
+        assertTrue(dbDir.exists(), "Database directory should exist");
+        assertTrue(dbDir.isDirectory(), "Database path should be a directory");
+        assertTrue(uploadsDir.exists(), "Uploads directory should exist");
+        assertTrue(uploadsDir.isDirectory(), "Uploads path should be a directory");
+
+        JSONObject database = db.getDB();
+        JSONArray schemaArray = database.getJSONArray(TEST_DB_NAME);
+        assertEquals(3, schemaArray.length(), "Schema array should contain 3 files");
+        assertEquals(Schema.USERS.tableName(), schemaArray.getString(0), "Schema array should contain users.json");
+        assertEquals(Schema.SCROLLS.tableName(), schemaArray.getString(1), "Schema array should contain scrolls.json");
+        assertEquals(Schema.PASSWORDS.tableName(), schemaArray.getString(2), "Schema array should contain passwords.json");
     }
     
     /**
@@ -167,7 +201,7 @@ public class DatabaseTest {
         assertTrue(hasUsers, "Schema array should contain 'users.json'");
         assertTrue(hasScrolls, "Schema array should contain 'scrolls.json'");
         assertTrue(hasPasswords, "Schema array should contain 'passwords.json'");
-
+        deleteDirectory(schemaDir);
     }
     
     
@@ -195,9 +229,9 @@ public class DatabaseTest {
         // Verify that the valid file is loaded but invalid_file.txt is ignored
         JSONObject database = db.getDB();
         JSONArray schemaArray = database.getJSONArray(TEST_DB_NAME);
-        
         assertEquals(1, schemaArray.length(), "Schema array should contain only the valid file, not invalid_file.txt");
         assertEquals(Schema.USERS.tableName(), schemaArray.getString(0), "Schema array should contain users.json");
+        deleteDirectory(schemaDir);
     }
     
     /**
@@ -220,6 +254,7 @@ public class DatabaseTest {
         
         assertNotNull(schemaArray, "Schema array should not be null");
         assertEquals(0, schemaArray.length(), "Schema array should be empty");
+        deleteDirectory(schemaDir);
     }
     
     /**
