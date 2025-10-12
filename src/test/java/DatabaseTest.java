@@ -4,6 +4,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.lang.reflect.Field;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -120,24 +122,109 @@ public class DatabaseTest {
     }
     
     /**
-     * Test Case 5: Test behavior with read-only parent directory (simulating no write permissions)
-     * Note: This test may be platform-dependent and might not work in all environments
+     * Test Case 5: loadDB loads valid schema directories correctly
+     * Expected: Should recognize and load expected schema directories
      */
     @Test
-    @DisplayName("Should handle no write permissions gracefully")
-    void testNoWritePermissions() {
-        // This test is challenging to implement reliably across platforms
-        // Skipping for now, but documenting the expected behavior:
-        // - When there's no write permission, mkdir() returns false
-        // - If the directory doesn't already exist, an Error should be thrown
+    @DisplayName("Should load valid schema directories correctly")
+    void testLoadValidSchema() throws Exception {
+
+        File schemaDir = new File(TEST_DB_NAME);
+        schemaDir.mkdir();
         
-        // On Unix-like systems, can test this by:
-        // 1. Creating a parent directory
-        // 2. Removing write permissions
-        // 3. Attempting to create the database inside it
-        // However, this is complex and may require special permissions
+        File userAccountDir = new File(schemaDir, "user_account");
+        File accountPasswordDir = new File(schemaDir, "account_password");
+        File accountUploadDir = new File(schemaDir, "account_upload");
         
-        assertTrue(true, "Test case documented - implementation requires mocking framework");
+        assertTrue(userAccountDir.mkdir(), "Should create user_account directory");
+        assertTrue(accountPasswordDir.mkdir(), "Should create account_password directory");
+        assertTrue(accountUploadDir.mkdir(), "Should create account_upload directory");
+        
+        Database db = Database.getInstance();
+        
+        assertNotNull(db, "Database instance should not be null");
+        
+        JSONObject database = db.getDB();
+        JSONArray schemaArray = database.getJSONArray(TEST_DB_NAME);
+        
+        // Check that all expected directories are present
+        assertTrue(schemaArray.length() >= 3, "Schema array should contain at least 3 directories");
+        
+        boolean hasUserAccount = false;
+        boolean hasAccountPassword = false;
+        boolean hasAccountUpload = false;
+        
+        for (int i = 0; i < schemaArray.length(); i++) {
+            String dirName = schemaArray.getString(i);
+            switch (dirName) {
+                case "user_account":
+                    hasUserAccount = true;
+                    break;
+                case "account_password":
+                    hasAccountPassword = true;
+                    break;
+                case "account_upload":
+                    hasAccountUpload = true;
+                    break;
+            }
+        }
+        
+        assertTrue(hasUserAccount, "Schema array should contain 'user_account'");
+        assertTrue(hasAccountPassword, "Schema array should contain 'account_password'");
+        assertTrue(hasAccountUpload, "Schema array should contain 'account_upload'");
+
+    }
+    
+    
+    /**
+     * Test Case 6: loadDB handles files gracefully without breaking
+     * Expected: Should ignore files and continue loading directories
+     */
+    @Test
+    @DisplayName("Should handle files in schema directory gracefully")
+    void testLoadFilesInSchemaDirectory() throws Exception {
+        File schemaDir = new File(TEST_DB_NAME);
+        schemaDir.mkdir();
+        
+        File invalidFile = new File(schemaDir, "invalid_file.txt");
+        invalidFile.createNewFile();
+        
+        File userAccountDir = new File(schemaDir, "user_account");
+        userAccountDir.mkdir();
+        
+        // Should not throw exception, should handle gracefully
+        // Important if we decide in future to throw some exception - must not halt program
+        Database db = Database.getInstance();
+        assertNotNull(db, "Database instance should not be null");
+        
+        // Verify that the valid directory is loaded but the file is ignored
+        JSONObject database = db.getDB();
+        JSONArray schemaArray = database.getJSONArray(TEST_DB_NAME);
+        
+        assertEquals(1, schemaArray.length(), "Schema array should contain only the directory, not the file");
+        assertEquals("user_account", schemaArray.getString(0), "Schema array should contain user_account");
+    }
+    
+    /**
+     * Test Case 7: loadDB returns empty array when schema directory is empty
+     * Expected: Should return empty JSONArray
+     */
+    @Test
+    @DisplayName("Should return empty array when schema directory is empty")
+    void testLoadEmptySchemaDirectory() throws Exception {
+        File schemaDir = new File(TEST_DB_NAME);
+        schemaDir.mkdir();
+        
+        Database db = Database.getInstance();
+        
+        assertNotNull(db, "Database instance should not be null");
+        
+        // Verify the JSON structure has an empty array
+        JSONObject database = db.getDB();
+        JSONArray schemaArray = database.getJSONArray(TEST_DB_NAME);
+        
+        assertNotNull(schemaArray, "Schema array should not be null");
+        assertEquals(0, schemaArray.length(), "Schema array should be empty");
     }
     
     /**
