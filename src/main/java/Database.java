@@ -42,7 +42,7 @@ public class Database {
     /**
      * Load existing database into memory. Expects a standardised relational DB schema
      * 
-     * Throws error if `path` does not exist or is not a directory
+     * Handles files gracefully by logging a warning and continuing
      * 
      */
     private void loadDB(File path) {
@@ -50,41 +50,39 @@ public class Database {
         File[] schemaContents = path.listFiles();
         JSONArray schemaArray = new JSONArray();
         for (File table: schemaContents) {
-            try {
-                String fname = table.getName();
-    
-                if (table.isDirectory()) {
-                    switch(fname) {
-                        case "user_account":
-                            System.out.println("found user_account!");
-                            schemaArray.put(fname);
-                            break;
-                        case "account_password":
-                            System.out.println("Found account_password!");
-                            schemaArray.put(fname);
-                            break;
-                        case "account_upload":
-                            System.out.println("Found account_upload");
-                            schemaArray.put(fname);
-                            break;
-                        default:
-                            System.out.println("Found something else... What is '" + fname + "'?");
-                    }
-                } else {
-                    throw new Exception("Shouldn't be any files in here, only directories. Found " + fname);
+            String fname = table.getName();
+
+            if (table.isDirectory()) {
+                switch(fname) {
+                    case "user_account":
+                        System.out.println("found user_account!");
+                        schemaArray.put(fname);
+                        break;
+                    case "account_password":
+                        System.out.println("Found account_password!");
+                        schemaArray.put(fname);
+                        break;
+                    case "account_upload":
+                        System.out.println("Found account_upload");
+                        schemaArray.put(fname);
+                        break;
+                    default:
+                        System.out.println("Found something else... What is '" + fname + "'?");
                 }
-                
-            } catch (Exception e) {
-                System.out.println(e.getMessage());
-            } 
+            } else {
+                // Handle files gracefully - log warning but continue
+                System.out.println("Warning: Found unexpected file in schema directory: " + fname + ". Ignoring.");
+            }
         }
         this.dbFilesystem.put(path.toString(), schemaArray);
         
-
-
     }
 
     // add saveDB method?
+    
+    public JSONObject getDB() {
+        return this.dbFilesystem;
+    }
 
    
 
