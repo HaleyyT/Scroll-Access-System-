@@ -4,7 +4,12 @@ import java.io.IOException;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-
+/* PROPOSED DATABASE SCHEMA (increment 1)
+ * user: {user_id: string primary key, username, email, phone_number, full_name, user_type} - let user_id = -1 for guest user
+ * password: {user_id: primary key, hash: str (hash the password and unique user ID)}
+ * user_scroll (relationship): composite key (user_id, scroll_id) {user_id: primary key, scroll_id: distinct (uphold one to many relationship)}
+ * scroll: {scroll_id: string primary key, scroll_name, binary_path, upload_date, download_count, upload_count?}
+ */
 
 public class Database {
     // private int table_count; // decide: know at compile time?
@@ -159,8 +164,6 @@ public class Database {
     public JSONObject getDB() {
         return this.dbFilesystem;
     }
-
-   
 
     public static Database getInstance() {
         if (instance == null) {
