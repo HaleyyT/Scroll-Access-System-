@@ -62,7 +62,14 @@ public class UserRepository {
         for (String userId : users.keySet()) {
             JSONObject userData = users.getJSONObject(userId);
             if (userData.getString("username").equals(username)) {
-                return new User(userId, username);
+                return new User(
+                    userId,
+                    userData.getString("username"),
+                    userData.optString("email", ""),
+                    userData.optString("phone_number", ""),
+                    userData.optString("full_name", ""),
+                    userData.optString("user_type", "")
+                );
             }
         }
         return null;
@@ -76,14 +83,21 @@ public class UserRepository {
         JSONObject users = readUsers();
         if (users.has(userId)) {
             JSONObject userData = users.getJSONObject(userId);
-            return new User(userId, userData.getString("username"));
+            return new User(
+                userId,
+                userData.getString("username"),
+                userData.optString("email", ""),
+                userData.optString("phone_number", ""),
+                userData.optString("full_name", ""),
+                userData.optString("user_type", "")
+            );
         }
         return null;
     }
 
     /**
      * Saves a new user
-     * Returns true if successful, false if username already exists
+     * Returns true if successful, false if username or userId already exists
      */
     public boolean saveUser(User user) {
         JSONObject users = readUsers();
@@ -93,9 +107,18 @@ public class UserRepository {
             return false;
         }
         
-        // Add new user
+        // Check if userId already exists (ensure unique user_id)
+        if (users.has(user.getUserId())) {
+            return false;
+        }
+        
+        // Add new user with all fields
         JSONObject userData = new JSONObject();
         userData.put("username", user.getUsername());
+        userData.put("email", user.getEmail());
+        userData.put("phone_number", user.getPhoneNumber());
+        userData.put("full_name", user.getFullName());
+        userData.put("user_type", user.getUserType());
         users.put(user.getUserId(), userData);
         
         writeUsers(users);

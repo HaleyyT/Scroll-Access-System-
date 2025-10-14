@@ -60,13 +60,38 @@ public class AuthServiceImplTest {
     // ==================== REGISTER TESTS ====================
     
     /**
-     * Test Case 1: Register with null username
+     * Helper method to generate test parameters with counter
+     */
+    private int testUserCounter = 1;
+    
+    private String getTestUserId() {
+        return "TESTUSER" + (testUserCounter++);
+    }
+    
+    /**
+     * Test Case 1: Register with null userId
+     * Expected: Should return failure with appropriate message
+     */
+    @Test
+    @DisplayName("Register should fail with null userId")
+    void testRegisterNullUserId() {
+        AuthResult result = authService.register(null, "testuser", "password123", 
+                                                  "test@example.com", "1234567890", "Test User", "customer");
+        
+        assertFalse(result.isSuccess(), "Registration should fail");
+        assertEquals("User ID cannot be empty", result.getMessage());
+        assertNull(result.getUser(), "User should be null");
+    }
+    
+    /**
+     * Test Case 1b: Register with null username
      * Expected: Should return failure with appropriate message
      */
     @Test
     @DisplayName("Register should fail with null username")
     void testRegisterNullUsername() {
-        AuthResult result = authService.register(null, "password123");
+        AuthResult result = authService.register("USER001", null, "password123",
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertFalse(result.isSuccess(), "Registration should fail");
         assertEquals("Username cannot be empty", result.getMessage());
@@ -80,7 +105,8 @@ public class AuthServiceImplTest {
     @Test
     @DisplayName("Register should fail with empty username")
     void testRegisterEmptyUsername() {
-        AuthResult result = authService.register("", "password123");
+        AuthResult result = authService.register(getTestUserId(), "", "password123",
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertFalse(result.isSuccess(), "Registration should fail");
         assertEquals("Username cannot be empty", result.getMessage());
@@ -94,7 +120,8 @@ public class AuthServiceImplTest {
     @Test
     @DisplayName("Register should fail with whitespace-only username")
     void testRegisterWhitespaceUsername() {
-        AuthResult result = authService.register("   ", "password123");
+        AuthResult result = authService.register(getTestUserId(), "   ", "password123",
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertFalse(result.isSuccess(), "Registration should fail");
         assertEquals("Username cannot be empty", result.getMessage());
@@ -108,7 +135,8 @@ public class AuthServiceImplTest {
     @Test
     @DisplayName("Register should fail with null password")
     void testRegisterNullPassword() {
-        AuthResult result = authService.register("testuser", null);
+        AuthResult result = authService.register(getTestUserId(), "testuser", null,
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertFalse(result.isSuccess(), "Registration should fail");
         assertEquals("Password cannot be empty", result.getMessage());
@@ -122,7 +150,8 @@ public class AuthServiceImplTest {
     @Test
     @DisplayName("Register should fail with empty password")
     void testRegisterEmptyPassword() {
-        AuthResult result = authService.register("testuser", "");
+        AuthResult result = authService.register(getTestUserId(), "testuser", "",
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertFalse(result.isSuccess(), "Registration should fail");
         assertEquals("Password cannot be empty", result.getMessage());
@@ -136,7 +165,8 @@ public class AuthServiceImplTest {
     @Test
     @DisplayName("Register should fail with whitespace-only password")
     void testRegisterWhitespacePassword() {
-        AuthResult result = authService.register("testuser", "   ");
+        AuthResult result = authService.register(getTestUserId(), "testuser", "   ",
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertFalse(result.isSuccess(), "Registration should fail");
         assertEquals("Password cannot be empty", result.getMessage());
@@ -145,21 +175,23 @@ public class AuthServiceImplTest {
     
     /**
      * Test Case 7: Successful user registration
-     * Expected: Should create user with generated ID and save credentials
+     * Expected: Should create user with provided ID and save credentials
      */
     @Test
     @DisplayName("Register should succeed with valid credentials")
     void testRegisterSuccess() {
+        String userId = getTestUserId();
         String username = "testuser";
         String password = "password123";
         
-        AuthResult result = authService.register(username, password);
+        AuthResult result = authService.register(userId, username, password,
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(result.isSuccess(), "Registration should succeed");
         assertEquals("Registration successful", result.getMessage());
         assertNotNull(result.getUser(), "User should not be null");
         assertEquals(username, result.getUser().getUsername(), "Username should match");
-        assertNotNull(result.getUser().getUserId(), "User ID should be generated");
+        assertEquals(userId, result.getUser().getUserId(), "User ID should match");
     }
     
     /**
@@ -173,10 +205,12 @@ public class AuthServiceImplTest {
         String password1 = "password123";
         String password2 = "differentPassword";
         
-        AuthResult result1 = authService.register(username, password1);
+        AuthResult result1 = authService.register(getTestUserId(), username, password1,
+                                                   "test1@example.com", "1111111111", "Test User 1", "customer");
         assertTrue(result1.isSuccess(), "First registration should succeed");
         
-        AuthResult result2 = authService.register(username, password2);
+        AuthResult result2 = authService.register(getTestUserId(), username, password2,
+                                                   "test2@example.com", "2222222222", "Test User 2", "customer");
         assertFalse(result2.isSuccess(), "Second registration should fail");
         assertEquals("Username already exists", result2.getMessage());
         assertNull(result2.getUser(), "User should be null on duplicate");
@@ -189,9 +223,12 @@ public class AuthServiceImplTest {
     @Test
     @DisplayName("Register should handle multiple users")
     void testRegisterMultipleUsers() {
-        AuthResult result1 = authService.register("alice", "password1");
-        AuthResult result2 = authService.register("bob", "password2");
-        AuthResult result3 = authService.register("charlie", "password3");
+        AuthResult result1 = authService.register(getTestUserId(), "alice", "password1",
+                                                   "alice@example.com", "1111111111", "Alice", "customer");
+        AuthResult result2 = authService.register(getTestUserId(), "bob", "password2",
+                                                   "bob@example.com", "2222222222", "Bob", "customer");
+        AuthResult result3 = authService.register(getTestUserId(), "charlie", "password3",
+                                                   "charlie@example.com", "3333333333", "Charlie", "customer");
         
         assertTrue(result1.isSuccess(), "Alice should register successfully");
         assertTrue(result2.isSuccess(), "Bob should register successfully");
@@ -213,7 +250,8 @@ public class AuthServiceImplTest {
         String username = "user@test#123!";
         String password = "password123";
         
-        AuthResult result = authService.register(username, password);
+        AuthResult result = authService.register(getTestUserId(), username, password,
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(result.isSuccess(), "Registration should succeed with special characters");
         assertEquals(username, result.getUser().getUsername(), "Username should match exactly");
@@ -229,7 +267,8 @@ public class AuthServiceImplTest {
         String username = "testuser";
         String password = "p@$$w0rd!#%&*()";
         
-        AuthResult result = authService.register(username, password);
+        AuthResult result = authService.register(getTestUserId(), username, password,
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(result.isSuccess(), "Registration should succeed with special password");
         assertNotNull(result.getUser(), "User should be created");
@@ -248,7 +287,8 @@ public class AuthServiceImplTest {
         }
         String password = "password123";
         
-        AuthResult result = authService.register(longUsername.toString(), password);
+        AuthResult result = authService.register(getTestUserId(), longUsername.toString(), password,
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(result.isSuccess(), "Registration should succeed with long username");
         assertEquals(longUsername.toString(), result.getUser().getUsername(), 
@@ -268,7 +308,8 @@ public class AuthServiceImplTest {
             longPassword.append("a");
         }
         
-        AuthResult result = authService.register(username, longPassword.toString());
+        AuthResult result = authService.register(getTestUserId(), username, longPassword.toString(),
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(result.isSuccess(), "Registration should succeed with long password");
         assertNotNull(result.getUser(), "User should be created");
@@ -284,7 +325,8 @@ public class AuthServiceImplTest {
         String username = "用户名🔐";
         String password = "пароль密码";
         
-        AuthResult result = authService.register(username, password);
+        AuthResult result = authService.register(getTestUserId(), username, password,
+                                                  "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(result.isSuccess(), "Registration should succeed with Unicode");
         assertEquals(username, result.getUser().getUsername(), "Unicode username should match");
@@ -401,7 +443,8 @@ public class AuthServiceImplTest {
         String correctPassword = "password123";
         String wrongPassword = "wrongPassword";
         
-        authService.register(username, correctPassword);
+        authService.register(getTestUserId(), username, correctPassword,
+                           "test@example.com", "1234567890", "Test User", "customer");
         AuthResult result = authService.login(username, wrongPassword);
         
         assertFalse(result.isSuccess(), "Login should fail");
@@ -419,7 +462,8 @@ public class AuthServiceImplTest {
         String username = "testuser";
         String password = "password123";
         
-        AuthResult registerResult = authService.register(username, password);
+        AuthResult registerResult = authService.register(getTestUserId(), username, password,
+                                                         "test@example.com", "1234567890", "Test User", "customer");
         assertTrue(registerResult.isSuccess(), "Registration should succeed");
         
         AuthResult loginResult = authService.login(username, password);
@@ -442,7 +486,8 @@ public class AuthServiceImplTest {
         String username = "testuser";
         String password = "Password123";
         
-        authService.register(username, password);
+        authService.register(getTestUserId(), username, password,
+                           "test@example.com", "1234567890", "Test User", "customer");
         
         AuthResult result1 = authService.login(username, "password123");
         assertFalse(result1.isSuccess(), "Login should fail with different case");
@@ -464,7 +509,8 @@ public class AuthServiceImplTest {
         String username = "TestUser";
         String password = "password123";
         
-        authService.register(username, password);
+        authService.register(getTestUserId(), username, password,
+                           "test@example.com", "1234567890", "Test User", "customer");
         
         AuthResult result1 = authService.login("testuser", password);
         assertFalse(result1.isSuccess(), "Login should fail with different username case");
@@ -486,7 +532,8 @@ public class AuthServiceImplTest {
         String username = "testuser";
         String password = "password123";
         
-        authService.register(username, password);
+        authService.register(getTestUserId(), username, password,
+                           "test@example.com", "1234567890", "Test User", "customer");
         
         AuthResult result1 = authService.login(username, password);
         assertTrue(result1.isSuccess(), "First login should succeed");
@@ -508,7 +555,8 @@ public class AuthServiceImplTest {
         String username = "user@test#123!";
         String password = "p@$$w0rd!#%";
         
-        authService.register(username, password);
+        authService.register(getTestUserId(), username, password,
+                           "test@example.com", "1234567890", "Test User", "customer");
         AuthResult result = authService.login(username, password);
         
         assertTrue(result.isSuccess(), "Login should succeed with special characters");
@@ -525,7 +573,8 @@ public class AuthServiceImplTest {
         String username = "用户名🔐";
         String password = "пароль密码";
         
-        authService.register(username, password);
+        authService.register(getTestUserId(), username, password,
+                           "test@example.com", "1234567890", "Test User", "customer");
         AuthResult result = authService.login(username, password);
         
         assertTrue(result.isSuccess(), "Login should succeed with Unicode");
@@ -541,13 +590,15 @@ public class AuthServiceImplTest {
     @Test
     @DisplayName("Should handle complete registration and login workflow")
     void testCompleteWorkflow() {
+        String userId = getTestUserId();
         String username = "workflowuser";
         String password = "workflowpass123";
         
         // Register
-        AuthResult registerResult = authService.register(username, password);
+        AuthResult registerResult = authService.register(userId, username, password,
+                                                         "test@example.com", "1234567890", "Test User", "customer");
         assertTrue(registerResult.isSuccess(), "Registration should succeed");
-        String userId = registerResult.getUser().getUserId();
+        assertEquals(userId, registerResult.getUser().getUserId(), "User ID should match");
         
         // Login
         AuthResult loginResult = authService.login(username, password);
@@ -567,9 +618,12 @@ public class AuthServiceImplTest {
     @DisplayName("Should handle multiple independent users")
     void testMultipleIndependentUsers() {
         // Register multiple users
-        authService.register("alice", "alicepass");
-        authService.register("bob", "bobpass");
-        authService.register("charlie", "charliepass");
+        authService.register(getTestUserId(), "alice", "alicepass",
+                           "alice@example.com", "1111111111", "Alice", "customer");
+        authService.register(getTestUserId(), "bob", "bobpass",
+                           "bob@example.com", "2222222222", "Bob", "customer");
+        authService.register(getTestUserId(), "charlie", "charliepass",
+                           "charlie@example.com", "3333333333", "Charlie", "customer");
         
         // Each user should login with their own password
         assertTrue(authService.login("alice", "alicepass").isSuccess(), 
@@ -605,7 +659,8 @@ public class AuthServiceImplTest {
         String username = longUsername.toString();
         String password = longPassword.toString();
         
-        AuthResult registerResult = authService.register(username, password);
+        AuthResult registerResult = authService.register(getTestUserId(), username, password,
+                                                         "test@example.com", "1234567890", "Test User", "customer");
         assertTrue(registerResult.isSuccess(), "Registration should succeed with long credentials");
         
         AuthResult loginResult = authService.login(username, password);
@@ -622,7 +677,8 @@ public class AuthServiceImplTest {
         assertFalse(userFile.exists(), "User file should not exist initially");
         assertFalse(passwordFile.exists(), "Password file should not exist initially");
         
-        authService.register("testuser", "password123");
+        authService.register(getTestUserId(), "testuser", "password123",
+                           "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(userFile.exists(), "User file should be created");
         assertTrue(passwordFile.exists(), "Password file should be created");
@@ -641,7 +697,8 @@ public class AuthServiceImplTest {
         String password = "persistpass";
         
         // Register with first instance
-        authService.register(username, password);
+        authService.register(getTestUserId(), username, password,
+                           "test@example.com", "1234567890", "Test User", "customer");
         
         // Create new service instance
         AuthServiceImpl newAuthService = new AuthServiceImpl();
@@ -663,7 +720,8 @@ public class AuthServiceImplTest {
         String password = " password ";
         
         // These should work with whitespace usernames
-        AuthResult registerResult = authService.register(username, password);
+        AuthResult registerResult = authService.register(getTestUserId(), username, password,
+                                                         "test@example.com", "1234567890", "Test User", "customer");
         assertTrue(registerResult.isSuccess(), "Registration should succeed (validation only checks if trim is empty)");
     }
     
@@ -676,7 +734,8 @@ public class AuthServiceImplTest {
     void testSameUsernamePassword() {
         String credentials = "sameCredentials123";
         
-        AuthResult registerResult = authService.register(credentials, credentials);
+        AuthResult registerResult = authService.register(getTestUserId(), credentials, credentials,
+                                                         "test@example.com", "1234567890", "Test User", "customer");
         assertTrue(registerResult.isSuccess(), "Registration should succeed");
         
         AuthResult loginResult = authService.login(credentials, credentials);
@@ -693,7 +752,8 @@ public class AuthServiceImplTest {
         String username = "testuser";
         String password = "password123";
         
-        authService.register(username, password);
+        authService.register(getTestUserId(), username, password,
+                           "test@example.com", "1234567890", "Test User", "customer");
         
         // Wrong password
         AuthResult wrongPass = authService.login(username, "wrongpass");

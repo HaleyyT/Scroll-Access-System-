@@ -58,7 +58,7 @@ public class UserRepositoryTest {
     void testSaveUserNewUser() {
         String userId = "1";
         String username = "testuser";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         
         boolean result = userRepository.saveUser(user);
         
@@ -77,8 +77,8 @@ public class UserRepositoryTest {
         String userId1 = "1";
         String userId2 = "2";
         String username = "testuser";
-        User user1 = new User(userId1, username);
-        User user2 = new User(userId2, username);
+        User user1 = new User(userId1, username, "test1@example.com", "1234567890", "Test User 1", "customer");
+        User user2 = new User(userId2, username, "test2@example.com", "0987654321", "Test User 2", "customer");
         
         boolean firstSave = userRepository.saveUser(user1);
         boolean secondSave = userRepository.saveUser(user2);
@@ -94,9 +94,9 @@ public class UserRepositoryTest {
     @Test
     @DisplayName("Should save multiple users with different usernames")
     void testSaveMultipleUsers() {
-        User user1 = new User("1", "alice");
-        User user2 = new User("2", "bob");
-        User user3 = new User("3", "charlie");
+        User user1 = new User("1", "alice", "alice@example.com", "1111111111", "Alice", "customer");
+        User user2 = new User("2", "bob", "bob@example.com", "2222222222", "Bob", "customer");
+        User user3 = new User("3", "charlie", "charlie@example.com", "3333333333", "Charlie", "customer");
         
         assertTrue(userRepository.saveUser(user1), "User1 should be saved");
         assertTrue(userRepository.saveUser(user2), "User2 should be saved");
@@ -112,7 +112,7 @@ public class UserRepositoryTest {
     void testFindByUsernameExists() {
         String userId = "1";
         String username = "testuser";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         userRepository.saveUser(user);
         
         User foundUser = userRepository.findByUsername(username);
@@ -143,7 +143,7 @@ public class UserRepositoryTest {
     void testFindByIdExists() {
         String userId = "1";
         String username = "testuser";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         userRepository.saveUser(user);
         
         User foundUser = userRepository.findById(userId);
@@ -172,9 +172,9 @@ public class UserRepositoryTest {
     @Test
     @DisplayName("Should find correct user among multiple users")
     void testFindByUsernameAmongMultiple() {
-        User user1 = new User("1", "alice");
-        User user2 = new User("2", "bob");
-        User user3 = new User("3", "charlie");
+        User user1 = new User("1", "alice", "alice@example.com", "1111111111", "Alice", "customer");
+        User user2 = new User("2", "bob", "bob@example.com", "2222222222", "Bob", "customer");
+        User user3 = new User("3", "charlie", "charlie@example.com", "3333333333", "Charlie", "customer");
         
         userRepository.saveUser(user1);
         userRepository.saveUser(user2);
@@ -206,13 +206,13 @@ public class UserRepositoryTest {
     @Test
     @DisplayName("Should generate sequential user IDs")
     void testGenerateUserIdSequential() {
-        User user1 = new User(userRepository.generateUserId(), "alice");
+        User user1 = new User(userRepository.generateUserId(), "alice", "alice@example.com", "1111111111", "Alice", "customer");
         userRepository.saveUser(user1);
         
-        User user2 = new User(userRepository.generateUserId(), "bob");
+        User user2 = new User(userRepository.generateUserId(), "bob", "bob@example.com", "2222222222", "Bob", "customer");
         userRepository.saveUser(user2);
         
-        User user3 = new User(userRepository.generateUserId(), "charlie");
+        User user3 = new User(userRepository.generateUserId(), "charlie", "charlie@example.com", "3333333333", "Charlie", "customer");
         userRepository.saveUser(user3);
         
         assertEquals("1", user1.getUserId(), "First user ID should be '1'");
@@ -331,7 +331,7 @@ public class UserRepositoryTest {
     void testUsernameSpecialCharacters() {
         String userId = "1";
         String username = "test@user#123!";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(userRepository.saveUser(user), "Should save user with special characters");
         
@@ -349,7 +349,7 @@ public class UserRepositoryTest {
     void testUsernameUnicode() {
         String userId = "1";
         String username = "用户名🔐";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(userRepository.saveUser(user), "Should save user with Unicode characters");
         
@@ -371,7 +371,7 @@ public class UserRepositoryTest {
             longUsernameBuilder.append("a");
         }
         String longUsername = longUsernameBuilder.toString();
-        User user = new User(userId, longUsername);
+        User user = new User(userId, longUsername, "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(userRepository.saveUser(user), "Should save user with long username");
         
@@ -389,7 +389,7 @@ public class UserRepositoryTest {
     void testEmptyUsername() {
         String userId = "1";
         String username = "";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(userRepository.saveUser(user), "Should save user with empty username");
         
@@ -407,7 +407,7 @@ public class UserRepositoryTest {
     void testUsernameCaseSensitivity() {
         String userId = "1";
         String username = "TestUser";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         userRepository.saveUser(user);
         
         User foundExact = userRepository.findByUsername("TestUser");
@@ -428,7 +428,7 @@ public class UserRepositoryTest {
     void testJsonFormatting() throws IOException {
         String userId = "1";
         String username = "testuser";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         userRepository.saveUser(user);
         
         // Read the file content
@@ -459,7 +459,7 @@ public class UserRepositoryTest {
     void testUserDataStructure() throws IOException {
         String userId = "1";
         String username = "testuser";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         userRepository.saveUser(user);
         
         // Read and verify the JSON structure
@@ -480,9 +480,9 @@ public class UserRepositoryTest {
     @Test
     @DisplayName("Should find correct user by ID among multiple users")
     void testFindByIdAmongMultiple() {
-        User user1 = new User("1", "alice");
-        User user2 = new User("2", "bob");
-        User user3 = new User("3", "charlie");
+        User user1 = new User("1", "alice", "alice@example.com", "1111111111", "Alice", "customer");
+        User user2 = new User("2", "bob", "bob@example.com", "2222222222", "Bob", "customer");
+        User user3 = new User("3", "charlie", "charlie@example.com", "3333333333", "Charlie", "customer");
         
         userRepository.saveUser(user1);
         userRepository.saveUser(user2);
@@ -522,7 +522,7 @@ public class UserRepositoryTest {
         assertEquals("3", newUserId, "Should generate ID 3 (length + 1)");
         
         // Now save that user and generate another
-        User newUser = new User(newUserId, "user3");
+        User newUser = new User(newUserId, "user3", "user3@example.com", "3333333333", "User Three", "customer");
         userRepository.saveUser(newUser);
         
         // After saving user3, length = 3, next should be 4, but 4 exists, so should be 5
@@ -539,7 +539,7 @@ public class UserRepositoryTest {
     void testUserPersistence() {
         String userId = "1";
         String username = "testuser";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         
         // Save user
         userRepository.saveUser(user);
@@ -562,7 +562,7 @@ public class UserRepositoryTest {
     void testUsernameWithWhitespace() {
         String userId = "1";
         String username = "test user name";
-        User user = new User(userId, username);
+        User user = new User(userId, username, "test@example.com", "1234567890", "Test User", "customer");
         
         assertTrue(userRepository.saveUser(user), "Should save user with whitespace in username");
         

@@ -19,24 +19,36 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthResult register(String username, String password) {
+    public AuthResult register(String userId, String username, String password, String email, 
+                               String phoneNumber, String fullName, String userType) {
         // Validate input
+        if (userId == null || userId.trim().isEmpty()) {
+            return new AuthResult(false, "User ID cannot be empty");
+        }
         if (username == null || username.trim().isEmpty()) {
             return new AuthResult(false, "Username cannot be empty");
         }
         if (password == null || password.trim().isEmpty()) {
             return new AuthResult(false, "Password cannot be empty");
         }
+        if (email == null || email.trim().isEmpty()) {
+            return new AuthResult(false, "Email cannot be empty");
+        }
 
-        // Check if user already exists
+        // Check if user already exists by username
         User existingUser = userRepository.findByUsername(username);
         if (existingUser != null) {
             return new AuthResult(false, "Username already exists");
         }
 
-        // Create new user
-        String userId = userRepository.generateUserId();
-        User newUser = new User(userId, username);
+        // Check if userId already exists (ensure unique user_id)
+        User existingUserById = userRepository.findById(userId);
+        if (existingUserById != null) {
+            return new AuthResult(false, "User ID already exists");
+        }
+
+        // Create new user with all profile details
+        User newUser = new User(userId, username, email, phoneNumber, fullName, userType);
         
         // Save user and password
         boolean userSaved = userRepository.saveUser(newUser);
