@@ -1,3 +1,5 @@
+import database.Database;
+import database.Schema;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import java.io.File;

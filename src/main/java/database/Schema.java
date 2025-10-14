@@ -1,3 +1,5 @@
+package database;
+
 public enum Schema {
     DATABASE ("database"),
     USERS ("user.json"),
