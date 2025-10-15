@@ -1,3 +1,4 @@
+package database;
 import database.Database;
 import database.Schema;
 import org.junit.jupiter.api.*;
