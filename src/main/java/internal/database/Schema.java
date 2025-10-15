@@ -1,4 +1,4 @@
-package database;
+package internal.database;
 
 public enum Schema {
     DATABASE ("database"),

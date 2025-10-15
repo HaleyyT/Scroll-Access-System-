@@ -1,4 +1,4 @@
-package database;
+package internal.database;
 
 import java.io.File;
 import java.io.FileWriter;

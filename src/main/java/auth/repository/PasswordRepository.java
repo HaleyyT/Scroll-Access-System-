@@ -1,6 +1,5 @@
 package auth.repository;
 
-import database.Schema;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
@@ -9,6 +8,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
+
+import internal.database.Schema;
 
 /**
  * Repository for managing password data in password.json

@@ -4,7 +4,7 @@ import auth.model.AuthResult;
 import auth.model.User;
 import auth.service.AuthService;
 import auth.service.AuthServiceImpl;
-import database.Database;
+import internal.database.Database;
 
 /**
  * Example demonstrating how to use the AuthService API
