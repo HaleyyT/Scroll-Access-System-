@@ -1,13 +1,13 @@
 package database;
-import database.Database;
-import database.Schema;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
+
+import internal.models.Database;
+import internal.models.Schema;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
-
-import javax.xml.crypto.Data;
 
 import java.lang.reflect.Field;
 import org.json.JSONArray;

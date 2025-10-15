@@ -61,7 +61,7 @@ jacocoTestCoverageVerification {
 // Task to run only the Database class
 tasks.register('runDatabase', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'database.Database'
+    mainClass = 'internal.models.Database'
     // forward stdin if needed; uncomment the next line
     // standardInput = System.in
 }
