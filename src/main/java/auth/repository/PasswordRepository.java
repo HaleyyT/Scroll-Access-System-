@@ -9,7 +9,7 @@ import java.security.NoSuchAlgorithmException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
-import internal.database.Schema;
+import internal.models.Schema;
 
 /**
  * Repository for managing password data in password.json

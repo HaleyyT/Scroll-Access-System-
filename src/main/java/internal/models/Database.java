@@ -1,10 +1,14 @@
-package internal.database;
+package internal.models;
 
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import internal.api.DatabaseRequests;
+import internal.query.Request;
+import internal.query.Response;
 
 /* PROPOSED DATABASE SCHEMA (increment 1)
  * user: {user_id: string primary key, username, email, phone_number, full_name, user_type} - let user_id = -1 for guest user
@@ -13,7 +17,7 @@ import org.json.JSONObject;
  * scroll: {scroll_id: string primary key, scroll_name, binary_path, upload_date, download_count, upload_count?}
  */
 
-public class Database {
+public class Database implements DatabaseRequests {
     // private int table_count; // decide: know at compile time?
     public final String UPLOADS = "uploads";
 
@@ -174,10 +178,34 @@ public class Database {
         return instance;
     }
 
+    @Override
+    public Response read(Request request) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'read'");
+    }
+
+    @Override
+    public Response write(Request request) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'write'");
+    }
+
+    @Override
+    public Response modify(Request request) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'modify'");
+    }
+
+    @Override
+    public Response delete(Request request) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'delete'");
+    }
     public static void main(String[] args) {
         Database db = Database.getInstance();
         System.out.println(db.dbFilesystem.toString());
     }
+
 }
 
 /* 

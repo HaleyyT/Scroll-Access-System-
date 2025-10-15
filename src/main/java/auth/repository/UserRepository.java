@@ -1,7 +1,7 @@
 package auth.repository;
 
 import auth.model.User;
-import internal.database.Schema;
+import internal.models.Schema;
 
 import java.io.File;
 import java.io.FileReader;

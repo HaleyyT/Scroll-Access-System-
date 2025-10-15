@@ -3,7 +3,7 @@ package auth.repository;
 import org.json.JSONObject;
 import org.junit.jupiter.api.*;
 
-import internal.database.Schema;
+import internal.models.Schema;
 
 import java.io.File;
 import java.io.FileWriter;
