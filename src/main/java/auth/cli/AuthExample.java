@@ -1,10 +1,10 @@
 package auth.cli;
 
 import auth.model.AuthResult;
-import auth.model.User;
 import auth.service.AuthService;
 import auth.service.AuthServiceImpl;
 import internal.models.Database;
+import internal.models.schemas.User;
 
 /**
  * Example demonstrating how to use the AuthService API

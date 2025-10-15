@@ -1,8 +1,8 @@
 package auth.service;
 
 import auth.model.AuthResult;
-import auth.model.User;
 import internal.models.Schema;
+import internal.models.schemas.User;
 
 import org.junit.jupiter.api.*;
 import java.io.File;
