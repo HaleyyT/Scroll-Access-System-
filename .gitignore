@@ -1,5 +1,7 @@
 # Build outputs & caches
 /build/
+/bin/
+*.class
 .gradle/
 lib/
 
