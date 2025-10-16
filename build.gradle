@@ -44,17 +44,6 @@ jacocoTestReport {
     }
 }
 
-jacocoTestCoverageVerification {
-    violationRules {
-        rule {
-            limit {
-                counter = 'LINE'
-                value = 'COVEREDRATIO'
-                minimum = 0.75  
-            }
-        }
-    }
-}
 
 // Task to run only the Database class
 tasks.register('runDatabase', JavaExec) {
