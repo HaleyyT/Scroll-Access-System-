@@ -96,6 +96,41 @@ class ScrollServiceTest {
   }
 
   @Test
+  void reject_empty_content_array() {
+    var ex = assertThrows(IllegalArgumentException.class,
+        () -> svc.upload("Doc", "u-1", "text/plain", new byte[0]));
+    assertEquals("empty_content", ex.getMessage());
+  }
+
+  @Test
+  void reject_empty_title() {
+    var ex = assertThrows(IllegalArgumentException.class,
+        () -> svc.upload("", "u-1", "text/plain", "x".getBytes()));
+    assertEquals("bad_title", ex.getMessage());
+  }
+
+@Test
+void reject_blank_title_spaces() {
+  var ex = assertThrows(IllegalArgumentException.class,
+      () -> svc.upload("   ", "u-1", "text/plain", "x".getBytes()));
+  assertEquals("bad_title", ex.getMessage());
+}
+
+@Test
+void reject_empty_owner() {
+  var ex = assertThrows(IllegalArgumentException.class,
+      () -> svc.upload("Doc", "", "text/plain", "x".getBytes()));
+  assertEquals("bad_owner", ex.getMessage());
+}
+
+@Test
+void reject_null_owner() {
+  var ex = assertThrows(IllegalArgumentException.class,
+      () -> svc.upload("Doc", null, "text/plain", "x".getBytes()));
+  assertEquals("bad_owner", ex.getMessage());
+}
+
+  @Test
   void delete_removes_blob_and_metadata() throws IOException {
     ScrollId id = svc.upload("Del", "u-1", "text/plain", "x".getBytes());
     // Delete via repository method exposed through service if you add it;
