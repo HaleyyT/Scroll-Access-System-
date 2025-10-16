@@ -78,31 +78,37 @@ public class Database implements DatabaseRequests {
         File[] schemaContents = path.listFiles();
         
         JSONArray schemaArray = new JSONArray();
+
+        // for each file in the root of the database
         for (File table: schemaContents) {
+            // get the path of the file
+            // String pth = table.getPath();
+            String fname = table.getName();
             String pth = table.getPath();
 
+
             if (table.isFile()) {
-                Schema schemaValue = getSchemaFromFName(pth);
+                Schema schemaValue = getSchemaFromFName(fname);
 
                 if (schemaValue != null) {
                     switch(schemaValue) {
                         case USERS -> {
                             System.out.println("found users!");
-                            schemaArray.put(pth);
+                            schemaArray.put(pth.toString());
                         }
                         case SCROLLS -> {
                             System.out.println("Found scrolls");
-                            schemaArray.put(pth);
+                            schemaArray.put(pth.toString());
                         }
                         case PASSWORDS -> {
                             System.out.println("Found passwords");
-                            schemaArray.put(pth);
+                            schemaArray.put(pth.toString());
                         }
                         default -> {
                         }
                     }
                     // Should never reach here if getSchemaFromFName works correctly
-                                    } else {
+                } else {
                     System.out.println("Found a file not in Schema enum... What is '" + pth + "'?");
                 }
             } else if (table.getName().equals(UPLOADS)) {
