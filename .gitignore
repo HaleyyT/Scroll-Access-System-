@@ -1,8 +1,11 @@
 # Build outputs & caches
 /build/
+/.gradle/
 /bin/
+/out/
+/target/
 *.class
-.gradle/
+/database/uploads/
 lib/
 
 
