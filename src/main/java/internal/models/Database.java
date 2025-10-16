@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONTokener;
@@ -73,44 +74,46 @@ public class Database implements DatabaseRequests {
      * 
      */
     private void loadDB(File path) {
+        // TODO: handle broken database
         File[] schemaContents = path.listFiles();
         
         JSONArray schemaArray = new JSONArray();
         for (File table: schemaContents) {
-            String fname = table.getName();
+            String pth = table.getPath();
 
             if (table.isFile()) {
-                Schema schemaValue = getSchemaFromFName(fname);
+                Schema schemaValue = getSchemaFromFName(pth);
 
                 if (schemaValue != null) {
                     switch(schemaValue) {
-                        case USERS:
+                        case USERS -> {
                             System.out.println("found users!");
-                            schemaArray.put(fname);
-                            break;
-                        case SCROLLS:
+                            schemaArray.put(pth);
+                        }
+                        case SCROLLS -> {
                             System.out.println("Found scrolls");
-                            schemaArray.put(fname);
-                            break;
-                        case PASSWORDS:
+                            schemaArray.put(pth);
+                        }
+                        case PASSWORDS -> {
                             System.out.println("Found passwords");
-                            schemaArray.put(fname);
-                            break;
-                        default:
-                            // Should never reach here if getSchemaFromFName works correctly
-                            break;
+                            schemaArray.put(pth);
+                        }
+                        default -> {
+                        }
                     }
-                } else {
-                    System.out.println("Found a file not in Schema enum... What is '" + fname + "'?");
+                    // Should never reach here if getSchemaFromFName works correctly
+                                    } else {
+                    System.out.println("Found a file not in Schema enum... What is '" + pth + "'?");
                 }
             } else if (table.getName().equals(UPLOADS)) {
                 // Handle uploads directory - currently just ignoring it
                 System.out.println("Found uploads directory");
             } else {
                 // Yet to implement how to handle directories. Delete?
-                System.out.println("Warning: Found unexpected directory in database: " + fname + ". Ignoring.");
+                System.out.println("Warning: Found unexpected directory in database: " + pth + ". Ignoring.");
             }
         }
+        this.dbFilesystem.put("root", path.getPath());
         this.dbFilesystem.put(path.toString(), schemaArray);
         
     }
@@ -158,11 +161,11 @@ public class Database implements DatabaseRequests {
     
     /**
      * Looks in the schema enum for a match with directories in the physical db.
-     * Returns null if the filename provided by `fname` is not a table in the schema
+     * Returns null if the filename provided by `pth` is not a table in the schema
      */
-    private Schema getSchemaFromFName(String fname) {
+    private Schema getSchemaFromFName(String pth) {
         for (Schema schema : Schema.values()) {
-            if (schema.tableName().equals(fname)) {
+            if (schema.tableName().equals(pth)) {
                 return schema;
             }
         }
