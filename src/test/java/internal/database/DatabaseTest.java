@@ -36,6 +36,13 @@ public class DatabaseTest {
      */
     @BeforeEach
     void resetSingleton() throws Exception {
+        // Clean up any existing database directory BEFORE the test
+        // This ensures tests start with a clean state even if previous cleanup failed
+        File dbDir = new File(TEST_DB_NAME);
+        if (dbDir.exists()) {
+            deleteDirectory(dbDir);
+        }
+        
         Field instance = Database.class.getDeclaredField("instance");
         instance.setAccessible(true); // allow access to private field
         instance.set(null, null); // set it to null
