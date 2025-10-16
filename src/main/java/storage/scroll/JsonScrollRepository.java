@@ -1,0 +1,133 @@
+package storage.scroll;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files; //enum (DATABASE, SCROLLS, etc.)
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.json.JSONObject;
+
+import internal.database.Schema;
+import scroll.model.Scroll;
+import scroll.model.ScrollId;
+import scroll.repository.ScrollRepository;
+
+public class JsonScrollRepository implements ScrollRepository {
+  private final Path root     = Path.of(Schema.DATABASE.tableName());     // e.g. "database"
+  private final Path table    = root.resolve(Schema.SCROLLS.tableName()); // e.g. "scroll.json"
+  private final Path uploads  = root.resolve("uploads");
+
+  public JsonScrollRepository() {
+    try {
+      Files.createDirectories(root);
+      Files.createDirectories(uploads);
+      if (Files.notExists(table)) Files.writeString(table, "{}");
+    } catch (IOException e) { throw new UncheckedIOException(e); }
+  }
+
+  @Override
+  public synchronized ScrollId save(String title, String ownerId, String type, byte[] content) {
+    ScrollId id = new ScrollId(UUID.randomUUID().toString());
+    String ext = switch (type) {
+      case "text/plain" -> ".txt";
+      case "application/pdf" -> ".pdf";
+      default -> "";
+    };
+    Path blob = uploads.resolve(id.value() + ext);
+
+    try {
+      // Write bytes, then metadata points to an existing file.
+      Files.write(blob, content);
+
+      JSONObject all = readJson(table);
+      JSONObject m = new JSONObject()
+          .put("title", title)
+          .put("owner_id", ownerId)
+          .put("type", type)
+          .put("size_bytes", content.length)
+          .put("binary_path", root.relativize(blob).toString().replace('\\','/'))
+          .put("created_at", Instant.now().toString())
+          .put("upload_count", 1)
+          .put("download_count", 0);
+
+      all.put(id.value(), m);
+      writeJsonAtomic(table, all);
+      return id;
+    } catch (IOException e) { throw new UncheckedIOException(e); }
+  }
+
+  @Override
+  public synchronized Optional<Scroll> findById(ScrollId id) {
+    JSONObject all = readJson(table);
+    if (!all.has(id.value())) return Optional.empty();
+
+    JSONObject m = all.getJSONObject(id.value());
+    Path blob = root.resolve(m.getString("binary_path"));
+    try {
+      byte[] bytes = Files.readAllBytes(blob);
+
+      // Count only successful downloads
+      long dl = m.optLong("download_count", 0);
+      m.put("download_count", dl + 1);
+      writeJsonAtomic(table, all);
+
+      return Optional.of(new Scroll(
+          id,
+          m.getString("title"),
+          m.getString("owner_id"),
+          m.getLong("size_bytes"),
+          m.getString("type"),
+          bytes
+      ));
+    } catch (IOException e) { throw new UncheckedIOException(e); }
+  }
+
+  @Override
+  public synchronized List<Scroll> listAll() {
+    JSONObject all = readJson(table);
+    List<Scroll> out = new ArrayList<>();
+    for (String sid : all.keySet()) {
+      JSONObject m = all.getJSONObject(sid);
+      out.add(new Scroll(
+          new ScrollId(sid),
+          m.getString("title"),
+          m.getString("owner_id"),
+          m.getLong("size_bytes"),
+          m.getString("type"),
+          null 
+      ));
+    }
+    return out;
+  }
+
+  @Override
+  public synchronized boolean delete(ScrollId id) {
+    JSONObject all = readJson(table);
+    if (!all.has(id.value())) return false;
+    JSONObject m = all.getJSONObject(id.value());
+    Path blob = root.resolve(m.getString("binary_path"));
+    try {
+      Files.deleteIfExists(blob);
+      all.remove(id.value());
+      writeJsonAtomic(table, all);
+      return true;
+    } catch (IOException e) { throw new UncheckedIOException(e); }
+  }
+
+  // helpers
+  private static JSONObject readJson(Path f) {
+    try { return new JSONObject(Files.readString(f)); }
+    catch (IOException e) { throw new UncheckedIOException(e); }
+  }
+  private static void writeJsonAtomic(Path f, JSONObject obj) throws IOException {
+    Path tmp = Files.createTempFile(f.getParent(), f.getFileName().toString(), ".tmp");
+    Files.writeString(tmp, obj.toString(2));
+    Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+  }
+}
