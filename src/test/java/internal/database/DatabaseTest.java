@@ -36,11 +36,16 @@ public class DatabaseTest {
      */
     @BeforeEach
     void resetSingleton() throws Exception {
-        // Clean up any existing database directory BEFORE the test
+        // Clean up any existing database directory OR file BEFORE the test
         // This ensures tests start with a clean state even if previous cleanup failed
-        File dbDir = new File(TEST_DB_NAME);
-        if (dbDir.exists()) {
-            deleteDirectory(dbDir);
+        File dbPath = new File(TEST_DB_NAME);
+        if (dbPath.exists()) {
+            if (dbPath.isFile()) {
+                dbPath.setWritable(true);
+                dbPath.delete();
+            } else {
+                deleteDirectory(dbPath);
+            }
         }
         
         Field instance = Database.class.getDeclaredField("instance");
@@ -53,9 +58,17 @@ public class DatabaseTest {
      */
     @AfterEach
     void cleanup() {
-        File dbDir = new File(TEST_DB_NAME);
-        if (dbDir.exists()) {
-            deleteDirectory(dbDir);
+        File dbPath = new File(TEST_DB_NAME);
+        if (dbPath.exists()) {
+            if (dbPath.isFile()) {
+                dbPath.setWritable(true);
+                boolean deleted = dbPath.delete();
+                if (!deleted) {
+                    System.err.println("Warning: Failed to delete test file in cleanup: " + dbPath.getAbsolutePath());
+                }
+            } else {
+                deleteDirectory(dbPath);
+            }
         }
     }
     
@@ -71,7 +84,13 @@ public class DatabaseTest {
         if (dbDir.exists()) {
             deleteDirectory(dbDir);
         }
-        assertFalse(dbDir.exists(), "Database directory should not exist before test");
+        
+        // Enhanced diagnostic message
+        String cleanupDebug = String.format(
+            "Database directory should not exist before test. Debug info - dbDir.exists(): %s, dbDir.getAbsolutePath(): %s, parent.canWrite(): %s",
+            dbDir.exists(), dbDir.getAbsolutePath(), dbDir.getParentFile() != null ? dbDir.getParentFile().canWrite() : "null"
+        );
+        assertFalse(dbDir.exists(), cleanupDebug);
         
         Database db = Database.getInstance();
         
@@ -100,7 +119,13 @@ public class DatabaseTest {
         assertNotNull(db, "Database instance should not be null");
         assertTrue(dbDir.exists(), "Database directory should exist");
         assertTrue(dbDir.isDirectory(), "Database path should be a directory");
-        assertTrue(uploadsDir.exists(), "Uploads directory should exist");
+        
+        // Enhanced diagnostic message
+        String uploadsDebug = String.format(
+            "Uploads directory should exist. Debug info - dbDir.canWrite(): %s, dbDir.canRead(): %s, uploadsDir.getAbsolutePath(): %s, uploadsDir.exists(): %s",
+            dbDir.canWrite(), dbDir.canRead(), uploadsDir.getAbsolutePath(), uploadsDir.exists()
+        );
+        assertTrue(uploadsDir.exists(), uploadsDebug);
         assertTrue(uploadsDir.isDirectory(), "Uploads path should be a directory");
 
         JSONObject database = db.getDB();
@@ -139,17 +164,29 @@ public class DatabaseTest {
     @DisplayName("Should throw error when database path is a file instead of directory")
     void testDatabasePathIsFile() throws IOException {
         File dbFile = new File(TEST_DB_NAME);
-        if (dbFile.exists()) {
-            dbFile.delete();
-            deleteDirectory(dbFile);
-        }
-        assertTrue(dbFile.createNewFile(), "Should create a file for testing");
+        
+        // BeforeEach should have cleaned up, but double-check
+        assertFalse(dbFile.exists(), "Database path should not exist before creating test file");
+        
+        // Enhanced diagnostic message with permission info
+        File parentDir = dbFile.getParentFile();
+        String createDebug = String.format(
+            "Should create a file for testing. Debug info - parent: %s, dbFile.getAbsolutePath(): %s, canCreateFile: %s",
+            parentDir != null ? parentDir.getAbsolutePath() : "null (relative path)", 
+            dbFile.getAbsolutePath(),
+            parentDir != null ? parentDir.canWrite() : "working dir should be writable"
+        );
+        
+        boolean created = dbFile.createNewFile();
+        assertTrue(created, createDebug);
         assertTrue(dbFile.exists() && dbFile.isFile(), "Path should be a file");
         
         assertThrows(Error.class, () -> {
             Database.getInstance();
         }, "Should throw Error when database path is a file");
         
+        // Cleanup is handled by AfterEach, but clean up immediately for good measure
+        dbFile.setWritable(true);
         dbFile.delete();
     }
     
@@ -277,8 +314,10 @@ public class DatabaseTest {
      */
     private void deleteDirectory(File directory) {
         if (directory.exists()) {
-            // Make directory writable to ensure deletion succeeds
+            // Make directory writable and executable to ensure deletion succeeds
             directory.setWritable(true);
+            directory.setReadable(true);
+            directory.setExecutable(true);
             
             File[] files = directory.listFiles();
             if (files != null) {
@@ -288,11 +327,20 @@ public class DatabaseTest {
                     } else {
                         // Make file writable before deleting
                         file.setWritable(true);
-                        file.delete();
+                        file.setReadable(true);
+                        boolean deleted = file.delete();
+                        if (!deleted) {
+                            System.err.println("Warning: Failed to delete file: " + file.getAbsolutePath());
+                        }
                     }
                 }
             }
-            directory.delete();
+            boolean deleted = directory.delete();
+            if (!deleted && directory.exists()) {
+                System.err.println("Warning: Failed to delete directory: " + directory.getAbsolutePath());
+                // Try to delete on exit as a fallback
+                directory.deleteOnExit();
+            }
         }
     }
 }

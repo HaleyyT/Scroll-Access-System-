@@ -142,6 +142,15 @@ public class Database {
             File uploadsDir = new File(root, UPLOADS);
             if (uploadsDir.mkdir()) {
                 System.out.println("Created uploads directory");
+            } else {
+                // Check if it already exists (which is okay) or if creation failed
+                if (!uploadsDir.exists()) {
+                    throw new Error("Failed to create uploads directory: " + uploadsDir.getAbsolutePath() + 
+                                    "\nParent writable: " + root.canWrite() + 
+                                    ", Parent exists: " + root.exists());
+                } else {
+                    System.out.println("Uploads directory already exists");
+                }
             }
         } catch (IOException e) {
             throw new Error("Failed to create database file structure: " + e.getMessage());
