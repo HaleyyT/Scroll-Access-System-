@@ -9,7 +9,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.json:json:20240303'
+    implementation 'org.json:json:20231013' // Replace with the latest version
     testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -29,10 +29,6 @@ test {
     }
     finalizedBy jacocoTestReport, jacocoTestCoverageVerification
 
-}
-
-dependencies {
-    implementation 'org.json:json:20231013' // Replace with the latest version
 }
 
 jacoco {
