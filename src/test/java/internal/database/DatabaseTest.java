@@ -273,15 +273,21 @@ public class DatabaseTest {
     
     /**
      * Helper method to recursively delete a directory and its contents
+     * Handles potential permission issues by making files writable before deletion
      */
     private void deleteDirectory(File directory) {
         if (directory.exists()) {
+            // Make directory writable to ensure deletion succeeds
+            directory.setWritable(true);
+            
             File[] files = directory.listFiles();
             if (files != null) {
                 for (File file : files) {
                     if (file.isDirectory()) {
                         deleteDirectory(file);
                     } else {
+                        // Make file writable before deleting
+                        file.setWritable(true);
                         file.delete();
                     }
                 }

@@ -35,6 +35,10 @@ test {
         events "passed", "skipped", "failed"
     }
     finalizedBy jacocoTestReport, jacocoTestCoverageVerification
+    
+    // Ensure tests run sequentially, not in parallel
+    // This prevents race conditions with database directory creation
+    maxParallelForks = 1
 
 }
 
