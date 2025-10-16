@@ -17,11 +17,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 
 /**
  * Test class for Database initialization functionality
  * Tests follow TDD principles to verify database creation, loading, and error handling
+ * 
+ * IMPORTANT: These tests must run sequentially (not in parallel) because they all
+ * use the same "database" directory name and would interfere with each other.
  */
+@Execution(ExecutionMode.SAME_THREAD)
 public class DatabaseTest {
     // note, TEST_DB_NAME should be the same as DATABASE in the enum.
     
@@ -311,36 +317,89 @@ public class DatabaseTest {
     /**
      * Helper method to recursively delete a directory and its contents
      * Handles potential permission issues by making files writable before deletion
+     * Includes retry logic for Jenkins environment where filesystem operations may be slower
      */
     private void deleteDirectory(File directory) {
+        if (!directory.exists()) {
+            return;
+        }
+        
+        // Try up to 3 times with small delays (helps with filesystem sync issues)
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            try {
+                if (deleteDirectoryHelper(directory)) {
+                    return; // Success!
+                }
+                // If not the last attempt, wait a bit before retrying
+                if (attempt < 3) {
+                    Thread.sleep(50); // 50ms delay
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        
+        // Final fallback - mark for deletion on JVM exit
         if (directory.exists()) {
-            // Make directory writable and executable to ensure deletion succeeds
-            directory.setWritable(true);
-            directory.setReadable(true);
-            directory.setExecutable(true);
-            
-            File[] files = directory.listFiles();
-            if (files != null) {
-                for (File file : files) {
-                    if (file.isDirectory()) {
-                        deleteDirectory(file);
-                    } else {
-                        // Make file writable before deleting
-                        file.setWritable(true);
-                        file.setReadable(true);
-                        boolean deleted = file.delete();
-                        if (!deleted) {
-                            System.err.println("Warning: Failed to delete file: " + file.getAbsolutePath());
-                        }
+            System.err.println("Warning: Failed to delete after retries: " + directory.getAbsolutePath());
+            markForDeletionOnExit(directory);
+        }
+    }
+    
+    /**
+     * Helper that actually performs the deletion
+     * Returns true if successful, false otherwise
+     */
+    private boolean deleteDirectoryHelper(File directory) {
+        if (!directory.exists()) {
+            return true;
+        }
+        
+        // Make directory writable and executable to ensure deletion succeeds
+        directory.setWritable(true);
+        directory.setReadable(true);
+        directory.setExecutable(true);
+        
+        File[] files = directory.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (file.isDirectory()) {
+                    if (!deleteDirectoryHelper(file)) {
+                        return false;
+                    }
+                } else {
+                    // Make file writable before deleting
+                    file.setWritable(true);
+                    file.setReadable(true);
+                    if (!file.delete()) {
+                        System.err.println("Warning: Failed to delete file: " + file.getAbsolutePath());
+                        return false;
                     }
                 }
             }
-            boolean deleted = directory.delete();
-            if (!deleted && directory.exists()) {
-                System.err.println("Warning: Failed to delete directory: " + directory.getAbsolutePath());
-                // Try to delete on exit as a fallback
-                directory.deleteOnExit();
+        }
+        
+        if (!directory.delete()) {
+            System.err.println("Warning: Failed to delete directory: " + directory.getAbsolutePath());
+            return false;
+        }
+        
+        return true;
+    }
+    
+    /**
+     * Mark file/directory tree for deletion on JVM exit
+     */
+    private void markForDeletionOnExit(File file) {
+        if (file.isDirectory()) {
+            File[] files = file.listFiles();
+            if (files != null) {
+                for (File child : files) {
+                    markForDeletionOnExit(child);
+                }
             }
         }
+        file.deleteOnExit();
     }
 }
