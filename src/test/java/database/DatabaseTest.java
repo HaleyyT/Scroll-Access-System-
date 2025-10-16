@@ -197,7 +197,8 @@ public class DatabaseTest {
         boolean hasPasswords = false;
         
         for (int i = 0; i < schemaArray.length(); i++) {
-            String fileName = schemaArray.getString(i);
+            File expectedF = new File(schemaArray.getString(i));
+            String fileName = expectedF.getName();
             if (fileName.equals(Schema.USERS.tableName())) {
                 hasUsers = true;
             } else if (fileName.equals(Schema.SCROLLS.tableName())) {
