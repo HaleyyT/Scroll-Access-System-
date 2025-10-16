@@ -19,11 +19,9 @@ public class App {
         ScrollId id = svc.upload("Hello", "U1", "text/plain", "hi".getBytes());
         Scroll s = svc.download(id);
 
-        
-
         System.out.println(s.title() + " " + s.sizeBytes()); // expect: Hello 2
 
-        ScrollId id2 = svc.upload("great!", "U2", "pdf", "cool".getBytes());
+        ScrollId id2 = svc.upload("great!", "U2", "application/pdf", "cool".getBytes());
         svc.download(id2);
         svc.download(id2);
     }
