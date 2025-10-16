@@ -110,10 +110,10 @@ class ScrollServiceTest {
   }
 
 @Test
-void reject_blank_title_spaces() {
-  var ex = assertThrows(IllegalArgumentException.class,
-      () -> svc.upload("   ", "u-1", "text/plain", "x".getBytes()));
-  assertEquals("bad_title", ex.getMessage());
+  void reject_blank_title_spaces() {
+    var ex = assertThrows(IllegalArgumentException.class,
+        () -> svc.upload("   ", "u-1", "text/plain", "x".getBytes()));
+    assertEquals("bad_title", ex.getMessage());
 }
 
 @Test

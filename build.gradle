@@ -23,6 +23,7 @@ run {
 }
 
 test {
+    dependsOn clean
     useJUnitPlatform()
     testLogging {
         events "passed", "skipped", "failed"
