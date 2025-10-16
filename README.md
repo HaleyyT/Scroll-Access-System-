@@ -64,9 +64,3 @@ Found in path: build/reports/jacoco/test/html/index.html
 - Student D : [Haley Tran]
 
 
-
-
-
-
-// trigger
-// touch
