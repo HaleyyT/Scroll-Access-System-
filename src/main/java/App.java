@@ -24,6 +24,8 @@ public class App {
         ScrollId id2 = svc.upload("great!", "U2", "application/pdf", "cool".getBytes());
         svc.download(id2);
         svc.download(id2);
+
+        svc.list();
     }
     public int add(int a, int b) { return a + b; }
     public boolean isEven(int x) { return x % 2 == 0; }
