@@ -124,7 +124,7 @@ public class DatabaseTest {
         assertTrue(dbDir.isDirectory(), "Database path should still be a directory");
     }
     
-    /**
+    /**x
      * Test Case 3: Database handles case when path exists but is a file (not directory)
      * Expected: Should throw an Error
      */
@@ -134,6 +134,7 @@ public class DatabaseTest {
         File dbFile = new File(TEST_DB_NAME);
         if (dbFile.exists()) {
             dbFile.delete();
+            deleteDirectory(dbFile);
         }
         assertTrue(dbFile.createNewFile(), "Should create a file for testing");
         assertTrue(dbFile.exists() && dbFile.isFile(), "Path should be a file");
