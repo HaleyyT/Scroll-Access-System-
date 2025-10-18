@@ -1,7 +1,7 @@
 package auth.repository;
 
-import auth.model.User;
-import internal.database.Schema;
+import internal.models.Schema;
+import internal.models.schemas.User;
 
 import org.json.JSONObject;
 import org.junit.jupiter.api.*;
