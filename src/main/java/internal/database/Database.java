@@ -19,13 +19,23 @@ public class Database {
 
     private static Database instance;
     private JSONObject dbFilesystem; 
+    private static String databasePath = Schema.DATABASE.tableName();
 
     private Database() {
         // initialisation code
 
         this.dbFilesystem = new JSONObject();
         // iteration 1 implementation: hardcode root db as "./database/"
-        initDB(dbFilesystem, Schema.DATABASE.tableName());
+        initDB(dbFilesystem, databasePath);
+    }
+
+    /**
+     * FOR TESTING PURPOSES ONLY.
+     * Sets the root path for the database.
+     * @param path The new path for the database directory.
+     */
+    public static void setDatabasePath(String path) {
+        databasePath = path;
     }
 
     /**

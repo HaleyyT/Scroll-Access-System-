@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,40 +30,40 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
  */
 @Execution(ExecutionMode.SAME_THREAD)
 public class DatabaseTest {
-    private Path dbPath;
-
-    @TempDir
-    Path tempDir;
+    // note, TEST_DB_NAME should be the same as DATABASE in the enum.
     
+    private static final String TEST_DB_NAME = "database";
+    private static final String DATABASE_UPLOADS_DIR = "uploads"; // Added constant for uploads directory
+    
+    @TempDir
+    static Path tempDir; // Changed to static to be accessible in BeforeAll
+    
+    private static File dbDir; // To hold the path to the database directory
+
+    @BeforeAll
+    static void setupAll() {
+        // Set the database directory path once for all tests
+        dbDir = tempDir.resolve(TEST_DB_NAME).toFile();
+    }
+
     /**
      * Reset the Database singleton instance before each test
      * This is necessary to test the initialization logic multiple times
      */
     @BeforeEach
     void resetSingleton() throws Exception {
-        // Use a unique path for each test within the temp directory
-        dbPath = tempDir.resolve("database");
-
-        // Use reflection to set the database path before getInstance() is called
-        Field dbNameField = Database.class.getDeclaredField("DATABASE_NAME");
-        dbNameField.setAccessible(true);
-        dbNameField.set(null, dbPath.toString());
-
         // Clean up any existing database directory OR file BEFORE the test
         // This ensures tests start with a clean state even if previous cleanup failed
-        File dbFile = dbPath.toFile();
-        if (dbFile.exists()) {
-            if (dbFile.isFile()) {
-                dbFile.setWritable(true);
-                dbFile.delete();
-            } else {
-                deleteDirectory(dbFile);
-            }
+        if (dbDir.exists()) {
+            deleteDirectory(dbDir);
         }
         
         Field instance = Database.class.getDeclaredField("instance");
         instance.setAccessible(true); // allow access to private field
         instance.set(null, null); // set it to null
+
+        // Use the static setter to point the Database class to our temporary directory
+        Database.setDatabasePath(dbDir.getAbsolutePath());
     }
     
     /**
@@ -70,17 +71,8 @@ public class DatabaseTest {
      */
     @AfterEach
     void cleanup() {
-        File dbFile = dbPath.toFile();
-        if (dbFile.exists()) {
-            if (dbFile.isFile()) {
-                dbFile.setWritable(true);
-                boolean deleted = dbFile.delete();
-                if (!deleted) {
-                    System.err.println("Warning: Failed to delete test file in cleanup: " + dbFile.getAbsolutePath());
-                }
-            } else {
-                deleteDirectory(dbFile);
-            }
+        if (dbDir.exists()) {
+            deleteDirectory(dbDir);
         }
     }
     
@@ -92,7 +84,6 @@ public class DatabaseTest {
     @DisplayName("Should create new database directory when it doesn't exist")
     void testCreateNewDatabase() {
         // Arrange: Ensure database directory doesn't exist
-        File dbDir = dbPath.toFile();
         if (dbDir.exists()) {
             deleteDirectory(dbDir);
         }
@@ -110,15 +101,12 @@ public class DatabaseTest {
         assertNotNull(db, "Database instance should not be null");
         assertTrue(dbDir.exists(), "Database directory should be created");
         assertTrue(dbDir.isDirectory(), "Database path should be a directory");
-        deleteDirectory(dbDir);
-
     }
 
     @Test
     @DisplayName("Should create all schema tables as empty json files and create the uploads directory")
     void testCreateDatabaseStructure() {
-        File dbDir = dbPath.toFile();
-        File uploadsDir = new File(dbDir, "uploads");
+        File uploadsDir = new File(dbDir, DATABASE_UPLOADS_DIR);
 
         if (dbDir.exists()) {
             deleteDirectory(dbDir);
@@ -141,7 +129,9 @@ public class DatabaseTest {
         assertTrue(uploadsDir.isDirectory(), "Uploads path should be a directory");
 
         JSONObject database = db.getDB();
-        JSONArray schemaArray = database.getJSONArray(dbPath.getFileName().toString());
+        assertNotNull(database, "Database object should not be null");
+        assertTrue(database.has(dbDir.getAbsolutePath()), "Database object should contain the database name as a key");
+        JSONArray schemaArray = database.getJSONArray(dbDir.getAbsolutePath());
         assertEquals(3, schemaArray.length(), "Schema array should contain 3 files");
         assertEquals(Schema.USERS.tableName(), schemaArray.getString(0), "Schema array should contain users.json");
         assertEquals(Schema.SCROLLS.tableName(), schemaArray.getString(1), "Schema array should contain scrolls.json");
@@ -155,7 +145,6 @@ public class DatabaseTest {
     @Test
     @DisplayName("Should load existing database when directory already exists")
     void testLoadExistingDatabase() {
-        File dbDir = dbPath.toFile();
         if (!dbDir.exists()) {
             assertTrue(dbDir.mkdir(), "Should be able to create test database directory");
         }
@@ -175,31 +164,30 @@ public class DatabaseTest {
     @Test
     @DisplayName("Should throw error when database path is a file instead of directory")
     void testDatabasePathIsFile() throws IOException {
-        File dbFile = dbPath.toFile();
         
         // BeforeEach should have cleaned up, but double-check
-        assertFalse(dbFile.exists(), "Database path should not exist before creating test file");
+        assertFalse(dbDir.exists(), "Database path should not exist before creating test file");
         
         // Enhanced diagnostic message with permission info
-        File parentDir = dbFile.getParentFile();
+        File parentDir = dbDir.getParentFile();
         String createDebug = String.format(
-            "Should create a file for testing. Debug info - parent: %s, dbFile.getAbsolutePath(): %s, canCreateFile: %s",
+            "Should create a file for testing. Debug info - parent: %s, dbDir.getAbsolutePath(): %s, canCreateFile: %s",
             parentDir != null ? parentDir.getAbsolutePath() : "null (relative path)", 
-            dbFile.getAbsolutePath(),
+            dbDir.getAbsolutePath(),
             parentDir != null ? parentDir.canWrite() : "working dir should be writable"
         );
         
-        boolean created = dbFile.createNewFile();
+        boolean created = dbDir.createNewFile();
         assertTrue(created, createDebug);
-        assertTrue(dbFile.exists() && dbFile.isFile(), "Path should be a file");
+        assertTrue(dbDir.exists() && dbDir.isFile(), "Path should be a file");
         
         assertThrows(Error.class, () -> {
             Database.getInstance();
         }, "Should throw Error when database path is a file");
         
         // Cleanup is handled by AfterEach, but clean up immediately for good measure
-        dbFile.setWritable(true);
-        dbFile.delete();
+        dbDir.setWritable(true);
+        dbDir.delete();
     }
     
     /**
@@ -226,12 +214,11 @@ public class DatabaseTest {
     @DisplayName("Should load valid schema files correctly")
     void testLoadValidSchema() throws Exception {
 
-        File schemaDir = dbPath.toFile();
-        schemaDir.mkdir();
+        dbDir.mkdir();
         
-        File usersFile = new File(schemaDir, Schema.USERS.tableName());
-        File scrollsFile = new File(schemaDir, Schema.SCROLLS.tableName());
-        File passwordsFile = new File(schemaDir, Schema.PASSWORDS.tableName());
+        File usersFile = new File(dbDir, Schema.USERS.tableName());
+        File scrollsFile = new File(dbDir, Schema.SCROLLS.tableName());
+        File passwordsFile = new File(dbDir, Schema.PASSWORDS.tableName());
         
         assertTrue(usersFile.createNewFile(), "Should create users.json file");
         assertTrue(scrollsFile.createNewFile(), "Should create scrolls.json file");
@@ -242,7 +229,7 @@ public class DatabaseTest {
         assertNotNull(db, "Database instance should not be null");
         
         JSONObject database = db.getDB();
-        JSONArray schemaArray = database.getJSONArray(dbPath.getFileName().toString());
+        JSONArray schemaArray = database.getJSONArray(dbDir.getAbsolutePath());
         
         // Check that all expected files are present
         
@@ -264,7 +251,6 @@ public class DatabaseTest {
         assertTrue(hasUsers, "Schema array should contain 'users.json'");
         assertTrue(hasScrolls, "Schema array should contain 'scrolls.json'");
         assertTrue(hasPasswords, "Schema array should contain 'passwords.json'");
-        deleteDirectory(schemaDir);
     }
     
     
@@ -275,13 +261,12 @@ public class DatabaseTest {
     @Test
     @DisplayName("Should handle unknown files in schema directory gracefully")
     void testLoadFilesInSchemaDirectory() throws Exception {
-        File schemaDir = dbPath.toFile();
-        schemaDir.mkdir();
+        dbDir.mkdir();
         
-        File invalidFile = new File(schemaDir, "invalid_file.txt");
+        File invalidFile = new File(dbDir, "invalid_file.txt");
         invalidFile.createNewFile();
         
-        File usersFile = new File(schemaDir, Schema.USERS.tableName());
+        File usersFile = new File(dbDir, Schema.USERS.tableName());
         usersFile.createNewFile();
         
         // Should not throw exception, should handle gracefully
@@ -291,10 +276,9 @@ public class DatabaseTest {
         
         // Verify that the valid file is loaded but invalid_file.txt is ignored
         JSONObject database = db.getDB();
-        JSONArray schemaArray = database.getJSONArray(dbPath.getFileName().toString());
+        JSONArray schemaArray = database.getJSONArray(dbDir.getAbsolutePath());
         assertEquals(1, schemaArray.length(), "Schema array should contain only the valid file, not invalid_file.txt");
         assertEquals(Schema.USERS.tableName(), schemaArray.getString(0), "Schema array should contain users.json");
-        deleteDirectory(schemaDir);
     }
     
     /**
@@ -304,8 +288,7 @@ public class DatabaseTest {
     @Test
     @DisplayName("Should return empty array when schema directory is empty")
     void testLoadEmptySchemaDirectory() throws Exception {
-        File schemaDir = dbPath.toFile();
-        schemaDir.mkdir();
+        dbDir.mkdir();
         
         Database db = Database.getInstance();
         
@@ -313,11 +296,10 @@ public class DatabaseTest {
         
         // Verify the JSON structure has an empty array
         JSONObject database = db.getDB();
-        JSONArray schemaArray = database.getJSONArray(dbPath.getFileName().toString());
+        JSONArray schemaArray = database.getJSONArray(dbDir.getAbsolutePath());
         
         assertNotNull(schemaArray, "Schema array should not be null");
         assertEquals(0, schemaArray.length(), "Schema array should be empty");
-        deleteDirectory(schemaDir);
     }
     
     /**
