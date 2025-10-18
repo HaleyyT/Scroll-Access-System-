@@ -13,7 +13,7 @@ import java.util.UUID;
 
 import org.json.JSONObject;
 
-import internal.database.Schema;
+import internal.models.Schema;
 import scroll.model.Scroll;
 import scroll.model.ScrollId;
 import scroll.repository.ScrollRepository;

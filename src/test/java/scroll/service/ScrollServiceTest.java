@@ -15,8 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import internal.database.Database;
-import internal.database.Schema;
+import internal.models.Database;
+import internal.models.Schema;
 import scroll.model.Scroll;
 import scroll.model.ScrollId;
 import storage.scroll.JsonScrollRepository;
