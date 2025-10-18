@@ -88,12 +88,7 @@ public class DatabaseTest {
             deleteDirectory(dbDir);
         }
         
-        // Enhanced diagnostic message
-        String cleanupDebug = String.format(
-            "Database directory should not exist before test. Debug info - dbDir.exists(): %s, dbDir.getAbsolutePath(): %s, parent.canWrite(): %s",
-            dbDir.exists(), dbDir.getAbsolutePath(), dbDir.getParentFile() != null ? dbDir.getParentFile().canWrite() : "null"
-        );
-        assertFalse(dbDir.exists(), cleanupDebug);
+        assertFalse(dbDir.exists(), "Database directory should not exist before test");
         
         Database db = Database.getInstance();
         
@@ -120,12 +115,7 @@ public class DatabaseTest {
         assertTrue(dbDir.exists(), "Database directory should exist");
         assertTrue(dbDir.isDirectory(), "Database path should be a directory");
         
-        // Enhanced diagnostic message
-        String uploadsDebug = String.format(
-            "Uploads directory should exist. Debug info - dbDir.canWrite(): %s, dbDir.canRead(): %s, uploadsDir.getAbsolutePath(): %s, uploadsDir.exists(): %s",
-            dbDir.canWrite(), dbDir.canRead(), uploadsDir.getAbsolutePath(), uploadsDir.exists()
-        );
-        assertTrue(uploadsDir.exists(), uploadsDebug);
+        assertTrue(uploadsDir.exists(), "Uploads directory should exist");
         assertTrue(uploadsDir.isDirectory(), "Uploads path should be a directory");
 
         JSONObject database = db.getDB();
@@ -168,17 +158,8 @@ public class DatabaseTest {
         // BeforeEach should have cleaned up, but double-check
         assertFalse(dbDir.exists(), "Database path should not exist before creating test file");
         
-        // Enhanced diagnostic message with permission info
-        File parentDir = dbDir.getParentFile();
-        String createDebug = String.format(
-            "Should create a file for testing. Debug info - parent: %s, dbDir.getAbsolutePath(): %s, canCreateFile: %s",
-            parentDir != null ? parentDir.getAbsolutePath() : "null (relative path)", 
-            dbDir.getAbsolutePath(),
-            parentDir != null ? parentDir.canWrite() : "working dir should be writable"
-        );
-        
         boolean created = dbDir.createNewFile();
-        assertTrue(created, createDebug);
+        assertTrue(created, "Should create a file for testing");
         assertTrue(dbDir.exists() && dbDir.isFile(), "Path should be a file");
         
         assertThrows(Error.class, () -> {
