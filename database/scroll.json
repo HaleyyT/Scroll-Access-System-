@@ -1,1 +1,32 @@
-{}
+{
+  "ca7c86c0-737b-405c-ab08-6ebdd9aa51f7": {
+    "size_bytes": 10,
+    "owner_id": "U3",
+    "binary_path": "uploads/ca7c86c0-737b-405c-ab08-6ebdd9aa51f7.txt",
+    "created_at": "2025-10-19T03:59:41.554765100Z",
+    "upload_count": 1,
+    "title": "Notes",
+    "type": "text/plain",
+    "download_count": 0
+  },
+  "f9200c94-a2a6-4651-8d50-a3524604f18c": {
+    "size_bytes": 9,
+    "owner_id": "U2",
+    "binary_path": "uploads/f9200c94-a2a6-4651-8d50-a3524604f18c.pdf",
+    "created_at": "2025-10-19T03:59:41.502761700Z",
+    "upload_count": 1,
+    "title": "Great PDF",
+    "type": "application/pdf",
+    "download_count": 0
+  },
+  "ae6ffdaf-591f-48ff-acea-1e0eb0eb82d8": {
+    "size_bytes": 2,
+    "owner_id": "U1",
+    "binary_path": "uploads/ae6ffdaf-591f-48ff-acea-1e0eb0eb82d8.txt",
+    "created_at": "2025-10-19T03:59:41.355549500Z",
+    "upload_count": 1,
+    "title": "Hello World",
+    "type": "text/plain",
+    "download_count": 0
+  }
+}
