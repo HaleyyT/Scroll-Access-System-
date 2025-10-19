@@ -28,5 +28,25 @@
     "title": "Hello World",
     "type": "text/plain",
     "download_count": 0
+  },
+  "e49f1ca9-9c7f-4770-92a5-b02eebcedcb1": {
+    "size_bytes": 2,
+    "owner_id": "U1",
+    "binary_path": "uploads/e49f1ca9-9c7f-4770-92a5-b02eebcedcb1.txt",
+    "created_at": "2025-10-19T04:28:21.659347100Z",
+    "upload_count": 1,
+    "title": "Hello",
+    "type": "text/plain",
+    "download_count": 1
+  },
+  "b9cfc867-28d2-4598-9b93-b0167b7153ef": {
+    "size_bytes": 4,
+    "owner_id": "U2",
+    "binary_path": "uploads/b9cfc867-28d2-4598-9b93-b0167b7153ef.pdf",
+    "created_at": "2025-10-19T04:28:21.823519100Z",
+    "upload_count": 1,
+    "title": "great!",
+    "type": "application/pdf",
+    "download_count": 2
   }
 }
