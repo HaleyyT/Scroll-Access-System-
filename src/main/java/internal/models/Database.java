@@ -9,6 +9,8 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import internal.api.DatabaseRequests;
+import internal.query.JoinCondition;
+import internal.query.JoinRequest;
 import internal.query.Request;
 import internal.query.Response;
 
@@ -327,6 +329,199 @@ public class Database implements DatabaseRequests {
         } else {
             return new Response(false, "No records found matching the provided filters");
         }
+    }
+
+    /**
+     * Performs an inner join between two tables
+     * 
+     * <p>Supports:</p>
+     * <ul>
+     *   <li>Join condition (ON clause)</li>
+     *   <li>Filtering on joined data (WHERE clause)</li>
+     *   <li>Field selection (SELECT specific fields)</li>
+     * </ul>
+     * 
+     * <h4>Example:</h4>
+     * 
+     * <pre>{@code
+     * // Get usernames of users who uploaded scrolls with scroll_name="coolScroll"
+     * JoinRequest request = new JoinRequest("user.json", "scroll.json")
+     *     .on("user_id", "user_id")
+     *     .filters(new JSONObject().put("scroll_name", "coolScroll"))
+     *     .select(new JSONArray().put("username"));
+     * 
+     * Response response = db.innerJoin(request);
+     * }</pre>
+     * 
+     * SQL equivalent:
+     * SELECT username FROM user INNER JOIN scroll ON user.user_id = scroll.user_id 
+     * WHERE scroll_name = 'coolScroll'
+     * 
+     * @param request The JoinRequest containing join parameters
+     * @return Response object containing success status, message, and joined data
+     */
+    @Override
+    public Response innerJoin(JoinRequest request) {
+        if (request == null) {
+            return new Response(false, "JoinRequest cannot be null");
+        }
+        
+        // Validate required fields
+        String leftTableName = request.getLeftTable();
+        String rightTableName = request.getRightTable();
+        JoinCondition joinCondition = request.getJoinCondition();
+        
+        if (leftTableName == null || leftTableName.isEmpty()) {
+            return new Response(false, "Left table name is required");
+        }
+        if (rightTableName == null || rightTableName.isEmpty()) {
+            return new Response(false, "Right table name is required");
+        }
+        if (joinCondition == null) {
+            return new Response(false, "Join condition is required");
+        }
+        
+        // Validate tables exist in schema
+        Schema leftSchema = getSchemaFromFName(leftTableName);
+        Schema rightSchema = getSchemaFromFName(rightTableName);
+        
+        if (leftSchema == null) {
+            return new Response(false, "Left table '" + leftTableName + "' does not exist in schema");
+        }
+        if (rightSchema == null) {
+            return new Response(false, "Right table '" + rightTableName + "' does not exist in schema");
+        }
+        
+        // Read both table files
+        File leftTableFile = new File(this.databaseRoot, leftSchema.tableName());
+        File rightTableFile = new File(this.databaseRoot, rightSchema.tableName());
+        
+        JSONObject leftTableData = readTableFile(leftTableFile);
+        JSONObject rightTableData = readTableFile(rightTableFile);
+        
+        if (leftTableData == null) {
+            return new Response(false, "Error reading left table file: " + leftSchema.tableName());
+        }
+        if (rightTableData == null) {
+            return new Response(false, "Error reading right table file: " + rightSchema.tableName());
+        }
+        
+        // Perform the inner join
+        JSONArray joinedResults = performInnerJoin(
+            leftTableData, 
+            rightTableData, 
+            joinCondition, 
+            request.getFilters(),
+            request.getSelectFields()
+        );
+        
+        if (joinedResults.length() > 0) {
+            return new Response(true, 
+                "Inner join completed successfully. Found " + joinedResults.length() + " matching record(s)", 
+                joinedResults);
+        } else {
+            return new Response(false, "No matching records found for the join operation");
+        }
+    }
+    
+    /**
+     * Helper method to perform the actual inner join operation
+     * Uses nested loop join algorithm
+     * 
+     * @param leftTable Data from the left table
+     * @param rightTable Data from the right table
+     * @param joinCondition How to match records between tables
+     * @param filters Optional WHERE clause filters
+     * @param selectFields Optional field selection
+     * @return JSONArray of joined records
+     */
+    private JSONArray performInnerJoin(
+            JSONObject leftTable, 
+            JSONObject rightTable, 
+            JoinCondition joinCondition,
+            JSONObject filters,
+            JSONArray selectFields) {
+        
+        JSONArray results = new JSONArray();
+        String leftField = joinCondition.getLeftTableField();
+        String rightField = joinCondition.getRightTableField();
+        
+        // Nested loop join
+        for (String leftRecordId : leftTable.keySet()) {
+            JSONObject leftRecord = leftTable.getJSONObject(leftRecordId);
+            String leftJoinValue = leftRecord.optString(leftField, null);
+            
+            if (leftJoinValue == null) {
+                continue; // Skip if join field doesn't exist
+            }
+            
+            for (String rightRecordId : rightTable.keySet()) {
+                JSONObject rightRecord = rightTable.getJSONObject(rightRecordId);
+                String rightJoinValue = rightRecord.optString(rightField, null);
+                
+                if (rightJoinValue == null) {
+                    continue; // Skip if join field doesn't exist
+                }
+                
+                // Check if join condition matches
+                if (leftJoinValue.equals(rightJoinValue)) {
+                    // Merge the two records
+                    JSONObject mergedRecord = new JSONObject();
+                    
+                    // Add all fields from left table
+                    for (String key : leftRecord.keySet()) {
+                        mergedRecord.put(key, leftRecord.get(key));
+                    }
+                    
+                    // Add all fields from right table
+                    for (String key : rightRecord.keySet()) {
+                        mergedRecord.put(key, rightRecord.get(key));
+                    }
+                    
+                    // Apply filters if provided
+                    if (filters != null && filters.length() > 0) {
+                        if (!matchesFilters(mergedRecord, filters)) {
+                            continue; // Skip if doesn't match filters
+                        }
+                    }
+                    
+                    // Project only selected fields if specified
+                    if (selectFields != null && selectFields.length() > 0) {
+                        JSONObject projectedRecord = new JSONObject();
+                        for (int i = 0; i < selectFields.length(); i++) {
+                            String fieldName = selectFields.getString(i);
+                            if (mergedRecord.has(fieldName)) {
+                                projectedRecord.put(fieldName, mergedRecord.get(fieldName));
+                            }
+                        }
+                        results.put(projectedRecord);
+                    } else {
+                        results.put(mergedRecord);
+                    }
+                }
+            }
+        }
+        
+        return results;
+    }
+    
+    /**
+     * Helper method to check if a record matches all filter conditions
+     * 
+     * @param record The record to check
+     * @param filters The filters to apply
+     * @return true if record matches all filters, false otherwise
+     */
+    private boolean matchesFilters(JSONObject record, JSONObject filters) {
+        for (String filterKey : filters.keySet()) {
+            String expectedValue = filters.getString(filterKey);
+            String actualValue = record.optString(filterKey, "");
+            
+            if (!expectedValue.equals(actualValue)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
