@@ -146,6 +146,7 @@ public class Database implements DatabaseRequests {
 
             schemaArray.put(table.tableName());
         }
+        this.dbFilesystem.put("root", root.getPath());
         this.dbFilesystem.put(root.toString(), schemaArray);
         this.dbFilesystem.put(UPLOADS, UPLOADS);
 
