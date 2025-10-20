@@ -15,8 +15,7 @@ import internal.query.Response;
 /* PROPOSED DATABASE SCHEMA (increment 1)
  * user: {user_id: string primary key, username, email, phone_number, full_name, user_type} - let user_id = -1 for guest user
  * password: {user_id: primary key, hash: str (hash the password and unique user ID)}
- * user_scroll (relationship): composite key (user_id, scroll_id) {user_id: primary key, scroll_id: distinct (uphold one to many relationship)}
- * scroll: {scroll_id: string primary key, scroll_name, binary_path, upload_date, download_count, upload_count?}
+ * user_scroll: {user_id primary key, scroll_id: string primary key, scroll_name, binary_path, upload_date, download_count, upload_count?}
  */
 
 public class Database implements DatabaseRequests {
@@ -24,14 +23,25 @@ public class Database implements DatabaseRequests {
     public final String UPLOADS = "uploads";
 
     private static Database instance;
-    private JSONObject dbFilesystem; 
+    private JSONObject dbFilesystem;
+    private String databaseRoot; 
 
     private Database() {
         // initialisation code
 
         this.dbFilesystem = new JSONObject();
         // iteration 1 implementation: hardcode root db as "./database/"
-        initDB(dbFilesystem, Schema.DATABASE.tableName());
+        this.databaseRoot = Schema.DATABASE.tableName();
+        initDB(dbFilesystem, this.databaseRoot);
+    }
+
+    private Database(String databaseRoot) {
+        // initialisation code
+
+        this.dbFilesystem = new JSONObject();
+        // iteration 1 implementation: hardcode root db as "./database/"
+        this.databaseRoot = databaseRoot;
+        initDB(dbFilesystem, this.databaseRoot);
     }
 
     /**
@@ -183,9 +193,8 @@ public class Database implements DatabaseRequests {
     /**
      * Reads data from the database based on the provided Request
      * 
-     * <p>Supports three types of queries:</p>
+     * <p>Supports two types of queries:</p>
      * <ul>
-     *   <li><b>Read by Primary Key(s):</b> Retrieve specific record(s) using primary key(s)</li>
      *   <li><b>Read by Filters:</b> Retrieve records matching specific attribute values</li>
      *   <li><b>Read All:</b> Retrieve all records from a table (SELECT * equivalent)</li>
      * </ul>
@@ -197,13 +206,13 @@ public class Database implements DatabaseRequests {
      * Request request = new Request("user.json");
      * Response response = db.read(request);
      * 
-     * // Example 2: Read user by primary key
-     * Request request = new Request("user.json").keys(
+     * // Example 2: Read user by ID (using filters)
+     * Request request = new Request("user.json").filters(
      *     new JSONObject().put("user_id", "123")
      * );
      * Response response = db.read(request);
      * 
-     * // Example 3: Read users by filter
+     * // Example 3: Read users by multiple filters
      * Request request = new Request("user.json").filters(
      *     new JSONObject().put("username", "john").put("user_type", "admin")
      * );
@@ -231,28 +240,35 @@ public class Database implements DatabaseRequests {
         }
         
         // Read the table file
-        File tableFile = new File(Schema.DATABASE.tableName(), schema.tableName());
+        File tableFile = new File(this.databaseRoot, schema.tableName());
         JSONObject tableData = readTableFile(tableFile);
         
         if (tableData == null) {
             return new Response(false, "Error reading table file: " + schema.tableName());
         }
         
-        // Handle different query types
-        JSONObject keys = request.getKeys();
+        // Get filters from request (keys are treated as filters for consistency)
         JSONObject filters = request.getFilters();
         
-        // Case 1: Query by primary key(s)
+        // Also check keys for backward compatibility - merge into filters
+        JSONObject keys = request.getKeys();
         if (keys != null && keys.length() > 0) {
-            return readByKeys(tableData, keys);
+            if (filters == null) {
+                filters = keys;
+            } else {
+                // Merge keys into filters
+                for (String key : keys.keySet()) {
+                    filters.put(key, keys.get(key));
+                }
+            }
         }
         
-        // Case 2: Query by filters (attributes)
+        // Case 1: Query by filters (attributes)
         if (filters != null && filters.length() > 0) {
             return readByFilters(tableData, filters);
         }
         
-        // Case 3: Return all records (SELECT * FROM table)
+        // Case 2: Return all records (SELECT * FROM table)
         return new Response(true, "Retrieved all records from " + tableName, tableData);
     }
     
@@ -272,56 +288,6 @@ public class Database implements DatabaseRequests {
         } catch (IOException | org.json.JSONException e) {
             System.err.println("Error reading table file: " + e.getMessage());
             return null;
-        }
-    }
-    
-    /**
-     * Reads records by primary key(s)
-     * For simple keys: {"user_id": "123"}
-     * For composite keys: {"user_id": "123", "scroll_id": "456"}
-     */
-    private Response readByKeys(JSONObject tableData, JSONObject keys) {
-        // For single primary key (most common case)
-        if (keys.length() == 1) {
-            String keyName = keys.keys().next();
-            String keyValue = keys.getString(keyName);
-            
-            if (tableData.has(keyValue)) {
-                JSONObject record = tableData.getJSONObject(keyValue);
-                // Add the primary key to the record for completeness
-                record.put(keyName, keyValue);
-                return new Response(true, "Record found", record);
-            } else {
-                return new Response(false, "No record found with " + keyName + " = " + keyValue);
-            }
-        }
-        
-        // For composite primary keys
-        // In this case, we need to match all key fields
-        JSONArray matchingRecords = new JSONArray();
-        for (String recordId : tableData.keySet()) {
-            JSONObject record = tableData.getJSONObject(recordId);
-            boolean matches = true;
-            
-            for (String keyName : keys.keySet()) {
-                String expectedValue = keys.getString(keyName);
-                String actualValue = record.optString(keyName, "");
-                
-                if (!expectedValue.equals(actualValue)) {
-                    matches = false;
-                    break;
-                }
-            }
-            
-            if (matches) {
-                matchingRecords.put(record);
-            }
-        }
-        
-        if (matchingRecords.length() > 0) {
-            return new Response(true, "Found " + matchingRecords.length() + " matching record(s)", matchingRecords);
-        } else {
-            return new Response(false, "No records found matching the provided keys");
         }
     }
     
@@ -419,15 +385,15 @@ public class Database implements DatabaseRequests {
         Response allUsersResponse = db.read(allUsersRequest);
         System.out.println(allUsersResponse.toString());
         
-        // Example 2: Read user by primary key
+        // Example 2: Read user by ID (using filters)
         System.out.println("\n2. Reading user with user_id = '1':");
-        Request userByIdRequest = new Request("user.json").keys(
+        Request userByIdRequest = new Request("user.json").filters(
             new JSONObject().put("user_id", "1")
         );
         Response userByIdResponse = db.read(userByIdRequest);
         System.out.println(userByIdResponse.toString());
         
-        // Example 3: Read users by filter (e.g., username)
+        // Example 3: Read users by multiple filters
         System.out.println("\n3. Reading users with username = 'admin':");
         Request userByUsernameRequest = new Request("user.json").filters(
             new JSONObject().put("username", "admin")
