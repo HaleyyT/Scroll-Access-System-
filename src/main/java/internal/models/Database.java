@@ -601,6 +601,40 @@ public class Database implements DatabaseRequests {
         Request invalidRequest = new Request("invalid.json");
         Response invalidResponse = db.read(invalidRequest);
         System.out.println(invalidResponse.toString());
+        
+        System.out.println("\n=== Testing innerJoin() method ===\n");
+        
+        // Example 5: Inner join without filters
+        System.out.println("5. Inner join users and scrolls:");
+        JoinRequest joinRequest1 = new JoinRequest("user.json", "scroll.json")
+            .on("user_id", "user_id");
+        Response joinResponse1 = db.innerJoin(joinRequest1);
+        System.out.println(joinResponse1.toString());
+        
+        // Example 6: Inner join with WHERE clause filter
+        System.out.println("\n6. Get usernames of users who uploaded scrolls with scroll_name='coolScroll':");
+        JoinRequest joinRequest2 = new JoinRequest("user.json", "scroll.json")
+            .on("user_id", "user_id")
+            .filters(new JSONObject().put("scroll_name", "coolScroll"));
+        Response joinResponse2 = db.innerJoin(joinRequest2);
+        System.out.println(joinResponse2.toString());
+        
+        // Example 7: Inner join with field selection
+        System.out.println("\n7. Get only username field from users who uploaded any scroll:");
+        JoinRequest joinRequest3 = new JoinRequest("user.json", "scroll.json")
+            .on("user_id", "user_id")
+            .select(new JSONArray().put("username"));
+        Response joinResponse3 = db.innerJoin(joinRequest3);
+        System.out.println(joinResponse3.toString());
+        
+        // Example 8: Inner join with both filters and field selection
+        System.out.println("\n8. Get username and email of users who uploaded 'coolScroll':");
+        JoinRequest joinRequest4 = new JoinRequest("user.json", "scroll.json")
+            .on("user_id", "user_id")
+            .filters(new JSONObject().put("scroll_name", "coolScroll"))
+            .select(new JSONArray().put("username").put("email"));
+        Response joinResponse4 = db.innerJoin(joinRequest4);
+        System.out.println(joinResponse4.toString());
     }
 
 }
