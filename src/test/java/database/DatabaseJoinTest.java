@@ -56,8 +56,6 @@ public class DatabaseJoinTest {
         }
     }
     
-    // ============= Test Cases: Basic Inner Join =============
-    
     @Test
     @Order(1)
     @DisplayName("Should perform basic inner join between users and scrolls")
@@ -172,8 +170,6 @@ public class DatabaseJoinTest {
         assertEquals(3, response.getDataArray().length(), 
             "Should return 3 records for 3 scrolls by same user");
     }
-    
-    // ============= Test Cases: Join with Filters (WHERE clause) =============
     
     @Test
     @Order(4)
@@ -304,8 +300,6 @@ public class DatabaseJoinTest {
         assertFalse(response.isSuccess(), "Should fail when filters match nothing");
     }
     
-    // ============= Test Cases: Field Selection (SELECT clause) =============
-    
     @Test
     @Order(7)
     @DisplayName("Should select only specified fields")
@@ -425,8 +419,6 @@ public class DatabaseJoinTest {
         assertFalse(record.has("email"));
         assertFalse(record.has("scroll_name"));
     }
-    
-    // ============= Test Cases: Edge Cases and Error Handling =============
     
     @Test
     @Order(10)
@@ -624,8 +616,6 @@ public class DatabaseJoinTest {
             "Non-existent field should not be in result");
         assertEquals(0, record.length(), "Result should be empty when selecting non-existent field");
     }
-    
-    // ============= Helper Methods =============
     
     /**
      * Creates a Database instance with a custom database path
