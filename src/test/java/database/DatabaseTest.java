@@ -1,19 +1,25 @@
 package database;
-import org.junit.jupiter.api.*;
+import java.io.File;
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.nio.file.Path;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import internal.models.Database;
 import internal.models.Schema;
-
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Path;
-
-import java.lang.reflect.Field;
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Test class for Database initialization functionality
@@ -191,7 +197,8 @@ public class DatabaseTest {
         boolean hasPasswords = false;
         
         for (int i = 0; i < schemaArray.length(); i++) {
-            String fileName = schemaArray.getString(i);
+            File expectedF = new File(schemaArray.getString(i));
+            String fileName = expectedF.getName();
             if (fileName.equals(Schema.USERS.tableName())) {
                 hasUsers = true;
             } else if (fileName.equals(Schema.SCROLLS.tableName())) {
@@ -231,9 +238,13 @@ public class DatabaseTest {
         
         // Verify that the valid file is loaded but invalid_file.txt is ignored
         JSONObject database = db.getDB();
+        System.out.println(database);
+
         JSONArray schemaArray = database.getJSONArray(TEST_DB_NAME);
         assertEquals(1, schemaArray.length(), "Schema array should contain only the valid file, not invalid_file.txt");
-        assertEquals(Schema.USERS.tableName(), schemaArray.getString(0), "Schema array should contain users.json");
+        File expectedF = new File(schemaArray.getString(0));
+        
+        assertEquals(Schema.USERS.tableName(),expectedF.getName(), "Schema array should contain users.json");
         deleteDirectory(schemaDir);
     }
     
