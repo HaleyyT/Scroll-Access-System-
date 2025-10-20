@@ -1,6 +1,7 @@
 package internal.database;
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
 
@@ -64,9 +65,6 @@ public class DatabaseTest {
         Field instance = Database.class.getDeclaredField("instance");
         instance.setAccessible(true); // allow access to private field
         instance.set(null, null); // set it to null
-
-        // Use the static setter to point the Database class to our temporary directory
-        Database.setDatabasePath(dbDir.getAbsolutePath());
     }
     
     /**
@@ -85,7 +83,7 @@ public class DatabaseTest {
      */
     @Test
     @DisplayName("Should create new database directory when it doesn't exist")
-    void testCreateNewDatabase() {
+    void testCreateNewDatabase() throws Exception {
         // Arrange: Ensure database directory doesn't exist
         if (dbDir.exists()) {
             deleteDirectory(dbDir);
@@ -93,7 +91,7 @@ public class DatabaseTest {
         
         assertFalse(dbDir.exists(), "Database directory should not exist before test");
         
-        Database db = Database.getInstance();
+        Database db = createDatabaseInstance(dbDir.getAbsolutePath());
         
         // Assert: Directory should now exist
         assertNotNull(db, "Database instance should not be null");
@@ -103,7 +101,7 @@ public class DatabaseTest {
 
     @Test
     @DisplayName("Should create all schema tables as empty json files and create the uploads directory")
-    void testCreateDatabaseStructure() {
+    void testCreateDatabaseStructure() throws Exception {
         File uploadsDir = new File(dbDir, DATABASE_UPLOADS_DIR);
 
         if (dbDir.exists()) {
@@ -113,7 +111,7 @@ public class DatabaseTest {
             deleteDirectory(uploadsDir);
         }
 
-        Database db = Database.getInstance();
+        Database db = createDatabaseInstance(dbDir.getAbsolutePath());
         assertNotNull(db, "Database instance should not be null");
         assertTrue(dbDir.exists(), "Database directory should exist");
         assertTrue(dbDir.isDirectory(), "Database path should be a directory");
@@ -137,13 +135,13 @@ public class DatabaseTest {
      */
     @Test
     @DisplayName("Should load existing database when directory already exists")
-    void testLoadExistingDatabase() {
+    void testLoadExistingDatabase() throws Exception {
         if (!dbDir.exists()) {
             assertTrue(dbDir.mkdir(), "Should be able to create test database directory");
         }
         assertTrue(dbDir.exists(), "Database directory should exist before test");
         
-        Database db = Database.getInstance();
+        Database db = createDatabaseInstance(dbDir.getAbsolutePath());
         
         assertNotNull(db, "Database instance should not be null");
         assertTrue(dbDir.exists(), "Database directory should still exist");
@@ -166,7 +164,7 @@ public class DatabaseTest {
         assertTrue(dbDir.exists() && dbDir.isFile(), "Path should be a file");
         
         assertThrows(Error.class, () -> {
-            Database.getInstance();
+            createDatabaseInstance(dbDir.getAbsolutePath());
         }, "Should throw Error when database path is a file");
         
         // Cleanup is handled by AfterEach, but clean up immediately for good measure
@@ -180,8 +178,8 @@ public class DatabaseTest {
      */
     @Test
     @DisplayName("Should return same instance on multiple getInstance calls (Singleton)")
-    void testSingletonPattern() {
-        Database db1 = Database.getInstance();
+    void testSingletonPattern() throws Exception {
+        Database db1 = createDatabaseInstance(dbDir.getAbsolutePath());
         Database db2 = Database.getInstance();
         
         // Both references should point to the same object
@@ -374,5 +372,22 @@ public class DatabaseTest {
             }
         }
         file.deleteOnExit();
+    }
+    
+    /**
+     * Creates a Database instance with a custom database path
+     * Uses reflection to access the private constructor
+     */
+    private Database createDatabaseInstance(String customPath) throws Exception {
+        Constructor<Database> constructor = Database.class.getDeclaredConstructor(String.class);
+        constructor.setAccessible(true);
+        Database instance = constructor.newInstance(customPath);
+        
+        // Set this as the singleton instance
+        Field instanceField = Database.class.getDeclaredField("instance");
+        instanceField.setAccessible(true);
+        instanceField.set(null, instance);
+        
+        return instance;
     }
 }
