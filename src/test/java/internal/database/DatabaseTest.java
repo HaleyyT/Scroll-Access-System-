@@ -21,6 +21,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 
+import internal.models.Database;
+import internal.models.Schema;
+
 /**
  * Test class for Database initialization functionality
  * Tests follow TDD principles to verify database creation, loading, and error handling
@@ -219,7 +222,8 @@ public class DatabaseTest {
         boolean hasPasswords = false;
         
         for (int i = 0; i < schemaArray.length(); i++) {
-            String fileName = schemaArray.getString(i);
+            File expectedF = new File(schemaArray.getString(i));
+            String fileName = expectedF.getName();
             if (fileName.equals(Schema.USERS.tableName())) {
                 hasUsers = true;
             } else if (fileName.equals(Schema.SCROLLS.tableName())) {

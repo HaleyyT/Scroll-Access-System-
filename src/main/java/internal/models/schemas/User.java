@@ -1,4 +1,4 @@
-package auth.model;
+package internal.models.schemas;
 
 /**
  * User model representing a user in the system
@@ -57,4 +57,3 @@ public class User {
                 '}';
     }
 }
-

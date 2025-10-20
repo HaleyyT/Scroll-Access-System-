@@ -1,8 +1,8 @@
 package auth.service;
 
 import auth.model.AuthResult;
-import auth.model.User;
 import auth.repository.UserRepository;
+import internal.models.schemas.User;
 import auth.repository.PasswordRepository;
 
 /**

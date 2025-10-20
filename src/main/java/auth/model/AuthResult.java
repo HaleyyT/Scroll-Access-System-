@@ -1,5 +1,7 @@
 package auth.model;
 
+import internal.models.schemas.User;
+
 /**
  * Result object for authentication operations
  * Contains a success status boolean, a message to be used for display,
