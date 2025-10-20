@@ -3,6 +3,7 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Path;
 
 import org.json.JSONArray;
@@ -163,9 +164,13 @@ public class DatabaseTest {
         assertTrue(created, "Should create a file for testing");
         assertTrue(dbDir.exists() && dbDir.isFile(), "Path should be a file");
         
-        assertThrows(Error.class, () -> {
+        // When using reflection, the Error is wrapped in InvocationTargetException
+        InvocationTargetException exception = assertThrows(InvocationTargetException.class, () -> {
             createDatabaseInstance(dbDir.getAbsolutePath());
-        }, "Should throw Error when database path is a file");
+        }, "Should throw InvocationTargetException wrapping an Error when database path is a file");
+        
+        // Verify that the cause is an Error
+        assertTrue(exception.getCause() instanceof Error, "The cause should be an Error");
         
         // Cleanup is handled by AfterEach, but clean up immediately for good measure
         dbDir.setWritable(true);
@@ -206,7 +211,7 @@ public class DatabaseTest {
         assertTrue(scrollsFile.createNewFile(), "Should create scrolls.json file");
         assertTrue(passwordsFile.createNewFile(), "Should create passwords.json file");
         
-        Database db = Database.getInstance();
+        Database db = createDatabaseInstance(dbDir.getAbsolutePath());
         
         assertNotNull(db, "Database instance should not be null");
         
@@ -254,14 +259,17 @@ public class DatabaseTest {
         
         // Should not throw exception, should handle gracefully
         // Important if we decide in future to throw some exception - must not halt program
-        Database db = Database.getInstance();
+        Database db = createDatabaseInstance(dbDir.getAbsolutePath());
         assertNotNull(db, "Database instance should not be null");
         
         // Verify that the valid file is loaded but invalid_file.txt is ignored
         JSONObject database = db.getDB();
         JSONArray schemaArray = database.getJSONArray(dbDir.getAbsolutePath());
         assertEquals(1, schemaArray.length(), "Schema array should contain only the valid file, not invalid_file.txt");
-        assertEquals(Schema.USERS.tableName(), schemaArray.getString(0), "Schema array should contain users.json");
+        
+        // Extract filename from the path stored in schemaArray
+        File expectedF = new File(schemaArray.getString(0));
+        assertEquals(Schema.USERS.tableName(), expectedF.getName(), "Schema array should contain users.json");
     }
     
     /**
@@ -273,7 +281,7 @@ public class DatabaseTest {
     void testLoadEmptySchemaDirectory() throws Exception {
         dbDir.mkdir();
         
-        Database db = Database.getInstance();
+        Database db = createDatabaseInstance(dbDir.getAbsolutePath());
         
         assertNotNull(db, "Database instance should not be null");
         
