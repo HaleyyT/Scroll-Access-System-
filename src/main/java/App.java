@@ -11,7 +11,11 @@ import scroll.service.ScrollService;
 
 public class App {
     public static void main(String[] args) {
-
+        // Start the authentication UI
+        ui.AuthUI authUI = new ui.AuthUI();
+        authUI.start();
+        
+        /* 
         // build service (initialises JSON DB and repo)
         ScrollService svc = Bootstrap.scrollService();
 
@@ -26,6 +30,7 @@ public class App {
         svc.download(id2);
 
         svc.list();
+        */
     }
     public int add(int a, int b) { return a + b; }
     public boolean isEven(int x) { return x % 2 == 0; }

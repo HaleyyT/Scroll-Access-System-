@@ -1,0 +1,196 @@
+================================================================================
+                    VIRTUAL SCROLL ACCESS SYSTEM (VSAS)
+                         USER INTERFACE FLOW DIAGRAM
+================================================================================
+
+                              START (UIMain.java)
+                                      |
+                                      v
+                            +--------------------+
+                            |    AuthUI          |
+                            |  (Welcome Screen)  |
+                            +--------------------+
+                                      |
+                    +-----------------+-----------------+
+                    |                 |                 |
+                    v                 v                 v
+              +---------+       +-----------+       +-------+
+              |  Login  |       | Register  |       | Exit  |
+              +---------+       +-----------+       +-------+
+                    |                 |                 |
+                    |                 |                 v
+                    |                 |              [END]
+                    |                 v
+                    |        +------------------+
+                    |        | Collect User Info|
+                    |        | - User ID        |
+                    |        | - Username       |
+                    |        | - Password       |
+                    |        | - Email          |
+                    |        | - Phone          |
+                    |        | - Full Name      |
+                    |        | - Type=customer  |
+                    |        +------------------+
+                    |                 |
+                    |                 v
+                    |        +------------------+
+                    |        | AuthService      |
+                    |        | .register()      |
+                    |        +------------------+
+                    |                 |
+                    |         +-------+-------+
+                    |         |               |
+                    |         v               v
+                    |    [SUCCESS]        [FAILED]
+                    |         |               |
+                    |         v               v
+                    |   "Registration   "Error message"
+                    |    successful"          |
+                    |         |               |
+                    |         +-------+-------+
+                    |                 |
+                    v                 v
+            +------------------+ Back to Welcome
+            | AuthService      |
+            | .login()         |
+            +------------------+
+                    |
+            +-------+-------+
+            |               |
+            v               v
+        [SUCCESS]       [FAILED]
+            |               |
+            v               v
+    "Login successful" "Invalid credentials"
+            |               |
+            |               v
+            |          Back to Welcome
+            v
+    +--------------------+
+    |      MainUI        |
+    |  ╔════════════════╗|
+    |  ║ User: John Doe ║|  <-- User name displayed
+    |  ║ Type: CUSTOMER ║|  <-- User type displayed
+    |  ╚════════════════╝|
+    +--------------------+
+            |
+    +-------+-------+-------- (Extensible: add more options here)
+    |               |
+    v               v
++-------------+ +---------+
+|View Profile | | Logout  |
++-------------+ +---------+
+    |               |
+    v               |
+Display:            |
+- User ID           |
+- Username          |
+- Full Name         |
+- Email             |
+- Phone             |
+- User Type         |
+    |               |
+    v               v
+Press Enter     Clear user
+    |           session
+    v               |
+Back to Menu        v
+                Back to Welcome
+
+
+================================================================================
+                              DATA FLOW
+================================================================================
+
+Registration Flow:
+------------------
+User Input → AuthUI.handleRegister()
+    → AuthService.register()
+        → UserRepository.saveUser()
+            → Write to database/user.json
+        → PasswordRepository.savePassword()
+            → Hash password with SHA-256 (using user_id as salt)
+            → Write to database/password.json
+    → Return AuthResult
+→ Display success/failure message
+
+Login Flow:
+-----------
+User Input → AuthUI.handleLogin()
+    → AuthService.login()
+        → UserRepository.findByUsername()
+            → Read from database/user.json
+        → PasswordRepository.checkPassword()
+            → Read from database/password.json
+            → Hash input password and compare
+    → Return AuthResult with User object
+→ Store currentUser and show MainUI
+
+Main UI Flow:
+-------------
+currentUser available → MainUI.display()
+    → displayHeader() (shows name and type)
+    → displayMenu()
+    → Handle user choice
+    → Repeat until logout
+
+
+================================================================================
+                          FILE STRUCTURE
+================================================================================
+
+src/main/java/ui/
+├── UIMain.java              Entry point (main method)
+│   └── Creates and starts AuthUI
+│
+├── AuthUI.java              Authentication interface
+│   ├── displayAuthMenu()    Shows login/register/exit
+│   ├── handleLogin()        Process login
+│   ├── handleRegister()     Process registration
+│   └── Uses: AuthService (from auth.service package)
+│
+└── MainUI.java              Main application interface
+    ├── displayHeader()      Shows user name & type (always visible)
+    ├── displayMenu()        Shows available actions
+    ├── handleViewProfile()  Display user information
+    ├── handleLogout()       Return to AuthUI
+    └── [EXTENSIBLE]         Add more handlers here
+        ├── handleBrowseScrolls()     (future)
+        ├── handleUploadScroll()      (future)
+        ├── handleDownloadScroll()    (future)
+        └── handleAdminPanel()        (future - admin only)
+
+
+
+================================================================================
+                         EXTENSION POINTS
+================================================================================
+
+To add new features, developers should:
+
+1. Add menu option in MainUI.displayMenu()
+   Example: System.out.println("3. Browse Scrolls");
+
+2. Update choice validation in MainUI.display()
+   Example: int choice = getMenuChoice(1, 3);
+
+3. Add case in switch statement
+   Example: case 3 -> handleBrowseScrolls();
+
+4. Implement handler method
+   Example: private void handleBrowseScrolls() { ... }
+
+Available Data:
+- currentUser.getUserId()
+- currentUser.getUsername()
+- currentUser.getFullName()
+- currentUser.getEmail()
+- currentUser.getPhoneNumber()
+- currentUser.getUserType()
+
+Available Services:
+- AuthService (authentication)
+- ScrollService (scroll management) via Bootstrap.scrollService()
+- UserRepository (if needed for user management)
+
+
