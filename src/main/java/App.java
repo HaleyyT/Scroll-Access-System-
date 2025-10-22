@@ -1,3 +1,4 @@
+import UI.GuestViewScroll;
 import bootstrap.Bootstrap;
 import scroll.model.Scroll;
 import scroll.model.ScrollId;
@@ -30,11 +31,13 @@ public class App {
         svc.download(id2);
 
         svc.list();
-        */
+
+        // display guest view scroll
+        GuestViewScroll.showTable();
+        GuestViewScroll.searchAndFilter();;
+
     }
-    public int add(int a, int b) { return a + b; }
-    public boolean isEven(int x) { return x % 2 == 0; }
-    public String greet(String name) { return "Hello, " + name; }
+
 
     
 }
