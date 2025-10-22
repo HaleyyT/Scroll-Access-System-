@@ -30,10 +30,10 @@ public class App {
 
         // display guest view scroll
         GuestViewScroll.showTable();
+        GuestViewScroll.searchAndFilter();;
+
     }
-    public int add(int a, int b) { return a + b; }
-    public boolean isEven(int x) { return x % 2 == 0; }
-    public String greet(String name) { return "Hello, " + name; }
+
 
     
 }
