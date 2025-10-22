@@ -1,13 +1,13 @@
 package ui;
 
+import java.io.Console;
+import java.util.Scanner;
+
 import auth.model.AuthResult;
 import auth.service.AuthService;
 import auth.service.AuthServiceImpl;
 import internal.models.Database;
 import internal.models.schemas.User;
-
-import java.io.Console;
-import java.util.Scanner;
 
 /**
  * Authentication UI for login and registration

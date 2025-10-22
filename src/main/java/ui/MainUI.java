@@ -1,8 +1,8 @@
 package ui;
 
-import internal.models.schemas.User;
-
 import java.util.Scanner;
+
+import internal.models.schemas.User;
 
 /**
  * Main UI displayed after successful login

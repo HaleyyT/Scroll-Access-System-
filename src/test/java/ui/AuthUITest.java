@@ -5,6 +5,8 @@ import auth.service.AuthService;
 import internal.models.Database;
 import internal.models.Schema;
 import internal.models.schemas.User;
+import ui.AuthUI;
+
 import org.junit.jupiter.api.*;
 
 import java.io.*;

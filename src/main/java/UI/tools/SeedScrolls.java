@@ -1,4 +1,4 @@
-package UI.tools;
+package ui.tools;
 
 // ...existing code...
 import bootstrap.Bootstrap;

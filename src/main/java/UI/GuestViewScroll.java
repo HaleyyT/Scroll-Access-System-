@@ -1,4 +1,4 @@
-package UI;
+package ui;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -109,7 +109,7 @@ public class GuestViewScroll {
         return new String[] { id, title, owner, String.valueOf(size), type };
     }
 
-    private static String optAny(JSONObject o, String... keys) {
+    public static String optAny(JSONObject o, String... keys) {
         for (String k : keys) if (o.has(k)) {
             String v = o.optString(k, null);
             if (v != null && !v.isBlank()) return v;
@@ -226,8 +226,6 @@ public class GuestViewScroll {
     
         printTable(rows);
     }
-    
-
 
     public static void main(String[] args) {
         // showAllScrolls();

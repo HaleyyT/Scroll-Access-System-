@@ -3,6 +3,9 @@ package ui;
 import internal.models.Database;
 import internal.models.Schema;
 import internal.models.schemas.User;
+import ui.AuthUI;
+import ui.MainUI;
+
 import org.junit.jupiter.api.*;
 
 import java.io.*;
