@@ -1,8 +1,3 @@
-import UI.GuestViewScroll;
-import bootstrap.Bootstrap;
-import scroll.model.Scroll;
-import scroll.model.ScrollId;
-import scroll.service.ScrollService;
 
 /**
  * Main application class
@@ -12,7 +7,11 @@ import scroll.service.ScrollService;
 
 public class App {
     public static void main(String[] args) {
-
+        // Start the authentication UI
+        ui.AuthUI authUI = new ui.AuthUI();
+        authUI.start();
+        
+        /* 
         // build service (initialises JSON DB and repo)
         ScrollService svc = Bootstrap.scrollService();
 
@@ -32,6 +31,7 @@ public class App {
         GuestViewScroll.showTable();
         GuestViewScroll.searchAndFilter();;
 
+        */
     }
 
 

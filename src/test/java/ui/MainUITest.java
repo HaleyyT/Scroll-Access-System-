@@ -1,0 +1,594 @@
+package ui;
+
+import internal.models.Database;
+import internal.models.Schema;
+import internal.models.schemas.User;
+import org.junit.jupiter.api.*;
+
+import java.io.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Test class for MainUI
+ * Tests main menu functionality including profile viewing and logout
+ */
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+public class MainUITest {
+    
+    private static final String TEST_DB_NAME = "database";
+    private File dbDir;
+    
+    private InputStream originalIn;
+    private PrintStream originalOut;
+    private ByteArrayOutputStream outputStream;
+    
+    private User testUser;
+    private AuthUI mockAuthUI;
+    
+    @BeforeEach
+    void setUp() {
+        // Setup database
+        dbDir = new File(TEST_DB_NAME);
+        if (!dbDir.exists()) {
+            dbDir.mkdir();
+        }
+        
+        // Save original streams
+        originalIn = System.in;
+        originalOut = System.out;
+        
+        // Setup output capture
+        outputStream = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(outputStream));
+        
+        // Initialize database
+        Database.getInstance();
+        
+        // Create test user
+        testUser = new User(
+            "testid123",
+            "testuser",
+            "test@example.com",
+            "0412345678",
+            "Test User",
+            "customer"
+        );
+        
+        // Create mock AuthUI
+        mockAuthUI = new AuthUI();
+    }
+    
+    @AfterEach
+    void tearDown() {
+        // Restore original streams
+        System.setIn(originalIn);
+        System.setOut(originalOut);
+        
+        // Cleanup database
+        if (dbDir.exists()) {
+            deleteDirectory(dbDir);
+        }
+    }
+    
+    // ==================== Display Header Tests ====================
+    
+    @Test
+    @Order(1)
+    @DisplayName("Should display user name and type in header")
+    void testDisplayHeader() {
+        String input = "2\n";  // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Virtual Scroll Access System"));
+        assertTrue(output.contains("VSAS"));
+        assertTrue(output.contains("Test User"));
+        assertTrue(output.contains("CUSTOMER"));
+    }
+    
+    @Test
+    @Order(2)
+    @DisplayName("Should display header with admin user type")
+    void testDisplayHeaderWithAdmin() {
+        User adminUser = new User(
+            "admin1",
+            "admin",
+            "admin@example.com",
+            "0412345678",
+            "Admin User",
+            "admin"
+        );
+        
+        String input = "2\n";  // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Admin User"));
+        assertTrue(output.contains("ADMIN"));
+    }
+    
+    // ==================== Menu Navigation Tests ====================
+    
+    @Test
+    @Order(3)
+    @DisplayName("Should display main menu options")
+    void testDisplayMenu() {
+        String input = "2\n";  // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Main Menu"));
+        assertTrue(output.contains("View Profile"));
+        assertTrue(output.contains("Logout"));
+    }
+    
+    @Test
+    @Order(4)
+    @DisplayName("Should handle invalid menu choice")
+    void testInvalidMenuChoice() {
+        String input = "invalid\n" +      // Invalid input
+                      "5\n" +             // Out of range
+                      "2\n";              // Valid logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid"));
+    }
+    
+    @Test
+    @Order(5)
+    @DisplayName("Should handle menu choice at minimum boundary")
+    void testMenuChoiceMinBoundary() {
+        String input = "1\n" +              // View Profile (min valid)
+                      "\n" +               // Press enter to continue
+                      "2\n";               // Logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("User Profile") || output.contains("User ID"));
+    }
+    
+    @Test
+    @Order(6)
+    @DisplayName("Should handle menu choice at maximum boundary")
+    void testMenuChoiceMaxBoundary() {
+        String input = "2\n";               // Logout (max valid)
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Logging out") || output.contains("Goodbye"));
+    }
+    
+    // ==================== View Profile Tests ====================
+    
+    @Test
+    @Order(7)
+    @DisplayName("Should display complete user profile")
+    void testViewProfile() {
+        String input = "1\n" +              // View Profile
+                      "\n" +               // Press enter to continue
+                      "2\n";               // Logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("User Profile"));
+        assertTrue(output.contains("testid123"));
+        assertTrue(output.contains("testuser"));
+        assertTrue(output.contains("Test User"));
+        assertTrue(output.contains("test@example.com"));
+        assertTrue(output.contains("0412345678"));
+        assertTrue(output.contains("CUSTOMER"));
+    }
+    
+    @Test
+    @Order(8)
+    @DisplayName("Should display profile with all user fields")
+    void testViewProfileAllFields() {
+        User detailedUser = new User(
+            "U12345",
+            "detailed_user",
+            "detailed@example.com",
+            "+61 412 345 678",
+            "Detailed User Name",
+            "seller"
+        );
+        
+        String input = "1\n" +              // View Profile
+                      "\n" +               // Press enter
+                      "2\n";               // Logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(detailedUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("U12345"));
+        assertTrue(output.contains("detailed_user"));
+        assertTrue(output.contains("detailed@example.com"));
+        assertTrue(output.contains("+61 412 345 678"));
+        assertTrue(output.contains("Detailed User Name"));
+        assertTrue(output.contains("SELLER"));
+    }
+    
+    @Test
+    @Order(9)
+    @DisplayName("Should return to menu after viewing profile")
+    void testReturnToMenuAfterProfile() {
+        String input = "1\n" +              // View Profile
+                      "\n" +               // Press enter to continue
+                      "2\n";               // Logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Press Enter to continue"));
+        assertTrue(output.contains("Main Menu"));
+    }
+    
+    // ==================== Logout Tests ====================
+    
+    @Test
+    @Order(10)
+    @DisplayName("Should handle logout correctly")
+    void testLogout() {
+        String input = "2\n";               // Logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Logging out"));
+        assertTrue(output.contains("Goodbye"));
+        assertTrue(output.contains("Test User"));
+    }
+    
+    @Test
+    @Order(11)
+    @DisplayName("Should display goodbye message with user's name on logout")
+    void testLogoutGoodbyeMessage() {
+        String input = "2\n";
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Goodbye, Test User!"));
+    }
+    
+    // ==================== getCurrentUser Tests ====================
+    
+    @Test
+    @Order(12)
+    @DisplayName("Should return current user")
+    void testGetCurrentUser() {
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        
+        User retrievedUser = mainUI.getCurrentUser();
+        
+        assertNotNull(retrievedUser);
+        assertEquals("testid123", retrievedUser.getUserId());
+        assertEquals("testuser", retrievedUser.getUsername());
+        assertEquals("test@example.com", retrievedUser.getEmail());
+        assertEquals("Test User", retrievedUser.getFullName());
+        assertEquals("customer", retrievedUser.getUserType());
+    }
+    
+    // ==================== Integration Tests ====================
+    
+    @Test
+    @Order(13)
+    @DisplayName("Should handle multiple profile views before logout")
+    void testMultipleProfileViews() {
+        String input = "1\n" +              // View Profile
+                      "\n" +               // Continue
+                      "1\n" +              // View Profile again
+                      "\n" +               // Continue
+                      "2\n";               // Logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        // Profile should be displayed twice
+        int profileCount = countOccurrences(output, "User Profile");
+        assertTrue(profileCount >= 2);
+    }
+    
+    @Test
+    @Order(14)
+    @DisplayName("Should handle rapid menu navigation")
+    void testRapidMenuNavigation() {
+        String input = "1\n\n" +            // View Profile + Continue
+                      "1\n\n" +            // View Profile + Continue
+                      "1\n\n" +            // View Profile + Continue
+                      "2\n";               // Logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Logging out"));
+    }
+    
+    // ==================== User Type Tests ====================
+    
+    @Test
+    @Order(15)
+    @DisplayName("Should display customer user type correctly")
+    void testCustomerUserType() {
+        User customerUser = new User(
+            "cust1",
+            "customer1",
+            "customer@example.com",
+            "0412345678",
+            "Customer One",
+            "customer"
+        );
+        
+        String input = "2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(customerUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("CUSTOMER"));
+    }
+    
+    @Test
+    @Order(16)
+    @DisplayName("Should display seller user type correctly")
+    void testSellerUserType() {
+        User sellerUser = new User(
+            "sell1",
+            "seller1",
+            "seller@example.com",
+            "0412345678",
+            "Seller One",
+            "seller"
+        );
+        
+        String input = "2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(sellerUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("SELLER"));
+    }
+    
+    // ==================== Edge Cases ====================
+    
+    @Test
+    @Order(17)
+    @DisplayName("Should handle user with special characters in name")
+    void testSpecialCharactersInName() {
+        User specialUser = new User(
+            "spec1",
+            "user@special",
+            "special@example.com",
+            "0412345678",
+            "O'Brien-Smith Jr.",
+            "customer"
+        );
+        
+        String input = "1\n" +
+                      "\n" +
+                      "2\n";
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(specialUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("O'Brien-Smith Jr."));
+    }
+    
+    @Test
+    @Order(18)
+    @DisplayName("Should handle user with long name")
+    void testLongUserName() {
+        User longNameUser = new User(
+            "long1",
+            "verylongusernamethatgoesoneandone",
+            "long@example.com",
+            "0412345678",
+            "Very Long Full Name That Goes On And On",
+            "customer"
+        );
+        
+        String input = "2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(longNameUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Very Long Full Name That Goes On And On"));
+    }
+    
+    @Test
+    @Order(19)
+    @DisplayName("Should handle empty input followed by valid choice")
+    void testEmptyInputHandling() {
+        String input = "\n" +               // Empty line
+                      "abc\n" +            // Invalid
+                      "2\n";               // Valid logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid") || output.contains("Logging out"));
+    }
+    
+    @Test
+    @Order(20)
+    @DisplayName("Should handle negative menu choice")
+    void testNegativeMenuChoice() {
+        String input = "-1\n" +             // Negative number
+                      "2\n";               // Valid logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid"));
+    }
+    
+    @Test
+    @Order(21)
+    @DisplayName("Should handle zero menu choice")
+    void testZeroMenuChoice() {
+        String input = "0\n" +              // Zero
+                      "2\n";               // Valid logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid"));
+    }
+    
+    @Test
+    @Order(22)
+    @DisplayName("Should handle very large menu choice")
+    void testVeryLargeMenuChoice() {
+        String input = "999999\n" +         // Very large number
+                      "2\n";               // Valid logout
+        
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid"));
+    }
+    
+    // ==================== Display Formatting Tests ====================
+    
+    @Test
+    @Order(23)
+    @DisplayName("Should display proper header formatting")
+    void testHeaderFormatting() {
+        String input = "2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("=========================================="));
+        assertTrue(output.contains("------------------------------------------"));
+    }
+    
+    @Test
+    @Order(24)
+    @DisplayName("Should display user info in formatted sections")
+    void testProfileFormatting() {
+        String input = "1\n\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("User ID:"));
+        assertTrue(output.contains("Username:"));
+        assertTrue(output.contains("Full Name:"));
+        assertTrue(output.contains("Email:"));
+        assertTrue(output.contains("Phone:"));
+        assertTrue(output.contains("User Type:"));
+    }
+    
+    @Test
+    @Order(25)
+    @DisplayName("Should maintain consistent header display across views")
+    void testConsistentHeaderDisplay() {
+        String input = "1\n\n1\n\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        int vsasCount = countOccurrences(output, "VSAS");
+        assertTrue(vsasCount >= 2); // Should appear multiple times
+    }
+    
+    // ==================== Helper Methods ====================
+    
+    private void deleteDirectory(File directory) {
+        if (directory.exists()) {
+            File[] files = directory.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    if (file.isDirectory()) {
+                        deleteDirectory(file);
+                    } else {
+                        file.delete();
+                    }
+                }
+            }
+            directory.delete();
+        }
+    }
+    
+    private int countOccurrences(String text, String substring) {
+        int count = 0;
+        int index = 0;
+        while ((index = text.indexOf(substring, index)) != -1) {
+            count++;
+            index += substring.length();
+        }
+        return count;
+    }
+}
+
