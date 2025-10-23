@@ -29,10 +29,11 @@ lib/
 *.swp
 *.swo
 
-# Runtime DB/json artifacts
+# Runtime & DB/json artifacts
 /database/*.json
 /database/*.db
 /database/*.lock
+/storage/scroll/*
 
 # database
 # database/
