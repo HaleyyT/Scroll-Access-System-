@@ -1,6 +1,8 @@
 package scroll.service;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Set;
 
@@ -64,5 +66,51 @@ public class ScrollService {
      */
     public List<Scroll> list() {
       return repo.listAll();
+    }
+
+
+    /** High-level list with optional search/filter/sort + paging. */
+    public Page<FileRow> list(String search, String ownerFilter, String mimePrefix,
+                              Comparator<FileRow> sort, PageRequest req) {
+        // 1) load domain
+        List<Scroll> items = repo.listAll();  
+
+        // 2) map -> view rows  (CHOOSE the variant that matches Scroll)
+        List<FileRow> rows = items.stream()
+            .map(s -> new FileRow(
+                s.id().value(),         
+                s.title(),                
+                s.ownerId(),               
+                s.sizeBytes(),               
+                s.type()               
+            ))
+            .toList();
+
+        // 3) in-memory filter/search/sort
+        TableController tc = new TableController(rows);
+        tc.setPageSize(req.size());
+
+        if (search != null && !search.isBlank()) tc.search(search);
+        if (ownerFilter != null && !ownerFilter.isBlank()) tc.filterByOwner(ownerFilter);
+        if (mimePrefix != null && !mimePrefix.isBlank()) tc.filterByMimePrefix(mimePrefix);
+
+        if (sort != null) tc.sort(sort);
+        tc.goToPage(req.page());
+
+        // 4) page slice
+        List<FileRow> pageRows = tc.currentPage();
+        int total = tc.totalCount();
+        int pages = Math.max(1, tc.pageCount());
+
+        return new Page<>(pageRows, req.page(), req.size(), total, pages);
+    }
+
+    // handy presets
+    public static Comparator<FileRow> sortByTitle() {
+        return Comparator.comparing(fr -> fr.title == null ? "" : fr.title.toLowerCase(Locale.ROOT));
+    }
+    public static Comparator<FileRow> sortBySize()  { return Comparator.comparingLong(fr -> fr.size); }
+    public static Comparator<FileRow> sortByType()  {
+        return Comparator.comparing(fr -> fr.mimeType == null ? "" : fr.mimeType.toLowerCase(Locale.ROOT)); // <-- fix 3
     }
 }
