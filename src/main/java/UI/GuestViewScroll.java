@@ -12,6 +12,7 @@ import internal.models.Database;
 import internal.models.Schema;
 import internal.query.Request;
 import internal.query.Response;
+import scroll.service.ScrollService;
 
 public class GuestViewScroll {
         public static void showAllScrolls() {
@@ -99,6 +100,8 @@ public class GuestViewScroll {
         System.out.printf(format, (Object[]) headers);
         System.out.println(border);
         for (String[] r : rows) System.out.printf(format, (Object[]) r);
+
+        System.out.println("\n");
     }
 
     private static String[] makeRow(String id, JSONObject rec) {
@@ -149,89 +152,73 @@ public class GuestViewScroll {
 
     // Search for a scroll by its title, owner or by type 
     public static void searchAndFilter() {
-        Scanner sc = new Scanner(System.in);
-    
-        System.out.print("Enter search keyword (title or owner, leave blank for all): ");
-        String keyword = sc.nextLine().trim().toLowerCase();
-    
-        System.out.print("Filter by type (e.g. text/plain, application/pdf, leave blank for all): ");
-        String typeFilter = sc.nextLine().trim().toLowerCase();
-    
-        // Get scrolls from DB
-        Database db = Database.getInstance();
-        Request req = new Request(Schema.SCROLLS.tableName());
-        Response resp = db.read(req);
-    
-        String raw = resp.toString();
-        JSONObject root;
-    
-        try {
-            root = new JSONObject(raw);
-        } catch (Exception e) {
-            System.out.println("Failed to parse DB response as JSON: " + e.getMessage());
-            System.out.println("Raw response: " + raw);
-            return;
+    ScrollService svc = bootstrap.Bootstrap.scrollService();
+    Scanner sc  = new java.util.Scanner(System.in);
+
+    System.out.print("Enter search keyword (title/owner, blank for all): ");
+    String keyword = sc.nextLine().trim();
+
+    System.out.print("Filter by type (e.g. pdf, text/plain, application/pdf, blank for all): ");
+    String typeInput = sc.nextLine().trim();
+
+    // Normalize simple inputs like "pdf" or "text" → real MIME, also allow prefixes like "application/"
+    String mimeFilter = switch (typeInput.toLowerCase()) {
+        case ""     -> null;
+        case "pdf"  -> "application/pdf";
+        case "text" -> "text/plain";
+        default     -> typeInput; // accept exact or prefix (e.g., "application/")
+    };
+
+    // Initial paging/sort state
+    int page = 0;
+    int size = 5;
+    java.util.Comparator<scroll.service.FileRow> sort = scroll.service.ScrollService.sortByTitle();
+
+    System.out.println("\nCommands: n, p, s title|size|type, pagesize <n>, r, q");
+    while (true) {
+        // Ask the service for the current page
+        scroll.service.Page<scroll.service.FileRow> result = svc.list(
+            keyword.isBlank() ? null : keyword, // search across fields (title/owner/etc.)
+            null,                                // ownerFilter (you can add a dedicated prompt later)
+            mimeFilter,                          // exact or prefix (null for no filter)
+            sort,                                // current sort
+            new scroll.service.PageRequest(page, size)
+        );
+
+        // Render the returned slice
+        var tc = new scroll.service.TableController(result.content());
+        tc.setPageSize(size);
+        UI.TableView.renderPage(tc);
+
+        // Print true totals using Page<T> meta
+        System.out.printf("Showing %d–%d of %d (page %d of %d) [sort=%s, size=%d]%n",
+            result.content().isEmpty() ? 0 : page * size + 1,
+            page * size + result.content().size(),
+            result.totalElements(),
+            result.page() + 1,
+            Math.max(1, result.totalPages()),
+            (sort == scroll.service.ScrollService.sortBySize() ? "size"
+              : sort == scroll.service.ScrollService.sortByType() ? "type" : "title"),
+            size
+        );
+
+        // Prompt
+        System.out.print("> ");
+        String cmd = sc.nextLine().trim().toLowerCase();
+        if (cmd.equals("q")) break;
+        if (cmd.equals("n")) { page = Math.min(page + 1, Math.max(0, result.totalPages() - 1)); continue; }
+        if (cmd.equals("p")) { page = Math.max(page - 1, 0); continue; }
+        if (cmd.equals("r")) { page = 0; size = 5; sort = scroll.service.ScrollService.sortByTitle(); continue; }
+        if (cmd.startsWith("pagesize ")) {
+            try { size = Math.max(1, Integer.parseInt(cmd.substring(9).trim())); page = 0; }
+            catch (Exception ignored) {}
+            continue;
         }
-    
-        //Try to extract the correct scroll table no matter how DB returns it
-        JSONObject table = null;
-    
-        if (root.has("data") && root.opt("data") instanceof JSONObject) {
-            table = root.getJSONObject("data");
-        } else if (root.has(Schema.SCROLLS.tableName()) && root.opt(Schema.SCROLLS.tableName()) instanceof JSONObject) {
-            table = root.getJSONObject(Schema.SCROLLS.tableName());
-        } else {
-            // skip fields like "success", "message", etc.
-            table = new JSONObject();
-            for (String key : root.keySet()) {
-                Object val = root.get(key);
-                if (val instanceof JSONObject) {
-                    table.put(key, val);
-                }
-            }
-        }
-    
-        if (table.isEmpty()) {
-            System.out.println("No scroll table found in response.");
-            System.out.println("Raw response: " + raw);
-            return;
-        }
-    
-        List<String[]> rows = new ArrayList<>();
-        for (String id : table.keySet()) {
-            JSONObject rec = table.optJSONObject(id);
-            if (rec == null) continue;
-    
-            String title = optAny(rec, "title", "scroll_name", "name");
-            String owner = optAny(rec, "ownerId", "owner", "owner_id");
-            String type = optAny(rec, "type", "content_type", "mime");
-    
-            boolean matchesKeyword = keyword.isEmpty() ||
-                    title.toLowerCase().contains(keyword) ||
-                    owner.toLowerCase().contains(keyword);
-    
-            boolean matchesType = typeFilter.isEmpty() ||
-                    type.toLowerCase().equals(typeFilter);
-    
-            if (matchesKeyword && matchesType) {
-                long size = rec.optLong("sizeBytes", 0);
-                rows.add(new String[]{id, title, owner, String.valueOf(size), type});
-            }
-        }
-    
-        if (rows.isEmpty()) {
-            System.out.println("No matching scrolls found.");
-            return;
-        }
-    
-        printTable(rows);
+        if (cmd.equals("s title")) { sort = scroll.service.ScrollService.sortByTitle(); page = 0; continue; }
+        if (cmd.equals("s size"))  { sort = scroll.service.ScrollService.sortBySize();  page = 0; continue; }
+        if (cmd.equals("s type"))  { sort = scroll.service.ScrollService.sortByType();  page = 0; continue; }
+
+        System.out.println("Unknown command");
     }
-    
-
-
-    public static void main(String[] args) {
-        // showAllScrolls();
-        showTable();
-        searchAndFilter();
     }
 }
