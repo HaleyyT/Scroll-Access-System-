@@ -1,4 +1,4 @@
-package UI;
+package ui;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -188,7 +188,7 @@ public class GuestViewScroll {
         // Render the returned slice
         var tc = new scroll.service.TableController(result.content());
         tc.setPageSize(size);
-        UI.TableView.renderPage(tc);
+        ui.TableView.renderPage(tc);
 
         // Print true totals using Page<T> meta
         System.out.printf("Showing %d–%d of %d (page %d of %d) [sort=%s, size=%d]%n",
