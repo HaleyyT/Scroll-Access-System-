@@ -2,6 +2,10 @@ package ui;
 
 import java.io.Console;
 import java.util.Scanner;
+import java.awt.GraphicsEnvironment;
+import javax.swing.JPasswordField;
+import javax.swing.JOptionPane;
+import java.util.Arrays;
 
 import auth.model.AuthResult;
 import auth.service.AuthService;
@@ -270,11 +274,33 @@ public class AuthUI {
             // Console available - use readPassword for hidden input
             char[] passwordChars = console.readPassword();
             return new String(passwordChars);
-        } else {
-            // Console not available (e.g., in IDE) - fall back to Scanner
-            // Note: password will be visible in this case
-            return scanner.nextLine();
         }
+
+        // No console (e.g., running inside IDE).
+        // Avoid Swing when tests inject System.in (ByteArrayInputStream) to prevent blocking.
+        boolean injectedInput = System.in instanceof java.io.ByteArrayInputStream;
+        if (!GraphicsEnvironment.isHeadless() && !injectedInput) {
+            JPasswordField passwordField = new JPasswordField();
+            int result = JOptionPane.showConfirmDialog(
+                null,
+                passwordField,
+                "Password:",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE
+            );
+            if (result == JOptionPane.OK_OPTION) {
+                char[] pwd = passwordField.getPassword();
+                String out = new String(pwd);
+                Arrays.fill(pwd, '\0');
+                return out;
+            } else {
+                // Treat cancel as empty input so callers can handle validation
+                return "";
+            }
+        }
+
+        // Headless fallback (e.g., tests/CI): visible input
+        return scanner.nextLine();
     }
 }
 
