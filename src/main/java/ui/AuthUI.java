@@ -1,4 +1,4 @@
-package ui;
+package UI;
 
 import java.io.Console;
 import java.util.Scanner;
@@ -21,6 +21,12 @@ public class AuthUI {
     private final AuthService authService;
     private final Scanner scanner;
     private User currentUser;
+    // Default admin credentials (seeded silently on startup if missing)
+    private static final String DEFAULT_ADMIN_USERNAME = "admin";
+    private static final String DEFAULT_ADMIN_PASSWORD = "admin123";
+    private static final String DEFAULT_ADMIN_EMAIL = "admin@example.com";
+    private static final String DEFAULT_ADMIN_PHONE = "+61 412 345 678";
+    private static final String DEFAULT_ADMIN_FULLNAME = "System Administrator";
 
     public AuthUI() {
         // Initialize database
@@ -29,6 +35,9 @@ public class AuthUI {
         this.authService = new AuthServiceImpl();
         this.scanner = new Scanner(System.in);
         this.currentUser = null;
+
+        // Ensure a default admin exists without printing to stdout
+        ensureDefaultAdmin();
     }
 
     /**
@@ -67,6 +76,31 @@ public class AuthUI {
         }
 
         scanner.close();
+    }
+
+    private void ensureDefaultAdmin() {
+        try {
+            auth.repository.UserRepository ur = new auth.repository.UserRepository();
+            auth.repository.PasswordRepository pr = new auth.repository.PasswordRepository();
+            internal.models.schemas.User existing = ur.findByUsername(DEFAULT_ADMIN_USERNAME);
+            if (existing == null) {
+                String adminId = ur.generateUserId();
+                internal.models.schemas.User admin = new internal.models.schemas.User(
+                    adminId,
+                    DEFAULT_ADMIN_USERNAME,
+                    DEFAULT_ADMIN_EMAIL,
+                    DEFAULT_ADMIN_PHONE,
+                    DEFAULT_ADMIN_FULLNAME,
+                    "admin"
+                );
+                boolean ok = ur.saveUser(admin);
+                if (ok) {
+                    pr.savePassword(adminId, DEFAULT_ADMIN_PASSWORD);
+                }
+            }
+        } catch (Exception ignored) {
+            // Silent: do not block UI if seeding fails
+        }
     }
 
     /**
@@ -154,8 +188,8 @@ public class AuthUI {
         System.out.print("Full Name: ");
         String fullName = scanner.nextLine().trim();
 
-        // Default user type is "customer" (not admin)
-        String userType = "customer";
+        // Default user type is "user" (not admin)
+        String userType = "user";
 
         // Attempt registration
         AuthResult result = authService.register(userId, username, password, email, 

@@ -13,7 +13,7 @@ import ui.GuestViewScroll;
 public class App {
     public static void main(String[] args) {
         // Start the authentication UI
-        ui.AuthUI authUI = new ui.AuthUI();
+        UI.AuthUI authUI = new UI.AuthUI();
         authUI.start();
         
         /* 
