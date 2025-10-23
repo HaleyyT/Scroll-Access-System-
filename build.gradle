@@ -62,3 +62,9 @@ tasks.register('runDatabase', JavaExec) {
     // standardInput = System.in
 }
 
+// Task to run the DatabaseWriteExample
+tasks.register('runWriteExample', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'internal.examples.DatabaseWriteExample'
+}
+

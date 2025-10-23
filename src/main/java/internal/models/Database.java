@@ -515,13 +515,7 @@ public class Database implements DatabaseRequests {
         return results;
     }
     
-    /**
-     * Helper method to check if a record matches all filter conditions
-     * 
-     * @param record The record to check
-     * @param filters The filters to apply
-     * @return true if record matches all filters, false otherwise
-     */
+    // Check if a record matches all the given filters
     private boolean matchesFilters(JSONObject record, JSONObject filters) {
         for (String filterKey : filters.keySet()) {
             String expectedValue = filters.getString(filterKey);
@@ -533,23 +527,334 @@ public class Database implements DatabaseRequests {
         }
         return true;
     }
+    
+    // Write data to a table file, returns true if successful
+    private boolean writeTableFile(File tableFile, JSONObject data) {
+        try {
+            FileWriter writer = new FileWriter(tableFile);
+            writer.write(data.toString(2)); // Pretty print with 2-space indentation
+            writer.close();
+            return true;
+        } catch (IOException e) {
+            System.err.println("Error writing table file: " + e.getMessage());
+            return false;
+        }
+    }
+    
+    // Generate a unique ID based on existing records
+    private String generateRecordId(JSONObject tableData) {
+        int nextId = tableData.length() + 1;
+        
+        // Ensure ID is unique (handle edge case of deleted records)
+        while (tableData.has(String.valueOf(nextId))) {
+            nextId++;
+        }
+        
+        return String.valueOf(nextId);
+    }
 
+    /**
+     * Inserts a new record into the specified table.
+     *
+     * <p>How to use:</p>
+     * <ul>
+     *   <li>Specify the target table via {@code new Request(Schema.<TABLE>.tableName())}</li>
+     *   <li>Provide the record attributes via {@link internal.query.Request#data(JSONObject)}</li>
+     *   <li>Optionally provide {@link internal.query.Request#recordId(String)} to force a specific ID; if not provided, an ID is auto-generated</li>
+     * </ul>
+     *
+     * <p>Behavior:</p>
+     * <ul>
+     *   <li>Validates that the table exists in {@link Schema}</li>
+     *   <li>Loads the current table data from disk</li>
+     *   <li>Generates a unique, sequential string ID if none is provided</li>
+     *   <li>Fails if the provided ID already exists (use {@link #modify(Request)} to update instead)</li>
+     *   <li>Persists the updated table JSON back to disk</li>
+     * </ul>
+     *
+     * <p>Examples:</p>
+     * <pre>{@code
+     * Database db = Database.getInstance();
+     *
+     * // 1) Create a user (auto-generated ID)
+     * Response createUser = db.write(
+     *     new Request(Schema.USERS.tableName())
+     *         .data(new JSONObject()
+     *             .put("username", "john_doe")
+     *             .put("email", "john@example.com")
+     *             .put("phone_number", "")
+     *             .put("full_name", "")
+     *             .put("user_type", "customer"))
+     * );
+     *
+     * // ID of the new user
+     * String userId = createUser.getData().getString("id");
+     *
+     * // 2) Store a password record with a specific ID (same as userId)
+     * Response createPassword = db.write(
+     *     new Request(Schema.PASSWORDS.tableName())
+     *         .recordId(userId)
+     *         .data(new JSONObject()
+     *             .put("user_id", userId)
+     *             .put("hash", "hashed_password"))
+     * );
+     *
+     * // 3) Upload a scroll for that user (auto-generated ID)
+     * Response uploadScroll = db.write(
+     *     new Request(Schema.SCROLLS.tableName())
+     *         .data(new JSONObject()
+     *             .put("scroll_name", "Ancient Wisdom")
+     *             .put("user_id", userId)
+     *             .put("upload_date", "2025-01-01")
+     *             .put("binary_path", "uploads/scroll.pdf")
+     *             .put("download_count", "0"))
+     * );
+     * }</pre>
+     *
+     * <p>Return value:</p>
+     * <ul>
+     *   <li>On success: {@link internal.query.Response#isSuccess()} is true and {@link internal.query.Response#getData()} contains the created record plus its {@code id}</li>
+     *   <li>On failure: {@code isSuccess()} is false and {@link internal.query.Response#getMessage()} describes the error</li>
+     * </ul>
+     *
+     * @param request Request containing the target table, the record {@code data}, and an optional {@code recordId}
+     * @return Response describing the outcome and, on success, the created record
+     */
     @Override
     public Response write(Request request) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'write'");
+        if (request == null) {
+            return new Response(false, "Request cannot be null");
+        }
+        
+        String tableName = request.getTable();
+        if (tableName == null || tableName.isEmpty()) {
+            return new Response(false, "Table name is required");
+        }
+        
+        JSONObject data = request.getData();
+        if (data == null || data.length() == 0) {
+            return new Response(false, "Data is required for write operation");
+        }
+        
+        // Validate table exists in schema
+        Schema schema = getSchemaFromFName(tableName);
+        if (schema == null) {
+            return new Response(false, "Table '" + tableName + "' does not exist in schema");
+        }
+        
+        // Read the table file
+        File tableFile = new File(this.databaseRoot, schema.tableName());
+        JSONObject tableData = readTableFile(tableFile);
+        
+        if (tableData == null) {
+            return new Response(false, "Error reading table file: " + schema.tableName());
+        }
+        
+        // Generate or use provided record ID
+        String recordId = request.getRecordId();
+        if (recordId == null || recordId.isEmpty()) {
+            recordId = generateRecordId(tableData);
+        }
+        
+        // Check if record ID already exists
+        if (tableData.has(recordId)) {
+            return new Response(false, "Record with ID '" + recordId + "' already exists. Use modify() to update existing records.");
+        }
+        
+        // Add the new record
+        tableData.put(recordId, data);
+        
+        // Write back to file
+        if (!writeTableFile(tableFile, tableData)) {
+            return new Response(false, "Error writing to table file: " + schema.tableName());
+        }
+        
+        // Return success response with the created record (including ID)
+        JSONObject createdRecord = new JSONObject(data.toString());
+        createdRecord.put("id", recordId);
+        
+        return new Response(true, "Record created successfully with ID: " + recordId, createdRecord);
     }
 
+    /**
+     * Updates an existing record in the specified table.
+     *
+     * <p>How to use:</p>
+     * <ul>
+     *   <li>Specify the target table via {@code new Request(Schema.<TABLE>.tableName())}</li>
+     *   <li>Provide the target record via {@link internal.query.Request#recordId(String)}</li>
+     *   <li>Provide only the fields to change via {@link internal.query.Request#data(JSONObject)}; unspecified fields are left untouched</li>
+     * </ul>
+     *
+     * <p>Behavior:</p>
+     * <ul>
+     *   <li>Validates that the table exists and the record is present</li>
+     *   <li>Merges the provided fields into the existing record (partial update)</li>
+     *   <li>Persists the updated table JSON back to disk</li>
+     * </ul>
+     *
+     * <p>Example:</p>
+     * <pre>{@code
+     * Database db = Database.getInstance();
+     * Response r = db.modify(
+     *     new Request(Schema.USERS.tableName())
+     *         .recordId("1")
+     *         .data(new JSONObject()
+     *             .put("email", "new@example.com")
+     *             .put("phone_number", "555-0123"))
+     * );
+     * }</pre>
+     *
+     * <p>Return value:</p>
+     * <ul>
+     *   <li>On success: {@link internal.query.Response#isSuccess()} is true and {@link internal.query.Response#getData()} contains the full, updated record (including {@code id})</li>
+     *   <li>On failure: {@code isSuccess()} is false and {@link internal.query.Response#getMessage()} describes the error</li>
+     * </ul>
+     *
+     * @param request Request containing the target table, the {@code recordId} and the fields to update in {@code data}
+     * @return Response describing the outcome and, on success, the updated record
+     */
     @Override
     public Response modify(Request request) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'modify'");
+        if (request == null) {
+            return new Response(false, "Request cannot be null");
+        }
+        
+        String tableName = request.getTable();
+        if (tableName == null || tableName.isEmpty()) {
+            return new Response(false, "Table name is required");
+        }
+        
+        String recordId = request.getRecordId();
+        if (recordId == null || recordId.isEmpty()) {
+            return new Response(false, "Record ID is required for modify operation");
+        }
+        
+        JSONObject data = request.getData();
+        if (data == null || data.length() == 0) {
+            return new Response(false, "Data is required for modify operation");
+        }
+        
+        // Validate table exists in schema
+        Schema schema = getSchemaFromFName(tableName);
+        if (schema == null) {
+            return new Response(false, "Table '" + tableName + "' does not exist in schema");
+        }
+        
+        // Read the table file
+        File tableFile = new File(this.databaseRoot, schema.tableName());
+        JSONObject tableData = readTableFile(tableFile);
+        
+        if (tableData == null) {
+            return new Response(false, "Error reading table file: " + schema.tableName());
+        }
+        
+        // Check if record exists
+        if (!tableData.has(recordId)) {
+            return new Response(false, "Record with ID '" + recordId + "' does not exist");
+        }
+        
+        // Get existing record
+        JSONObject existingRecord = tableData.getJSONObject(recordId);
+        
+        // Update fields (partial update - only modify specified fields)
+        for (String key : data.keySet()) {
+            existingRecord.put(key, data.get(key));
+        }
+        
+        // Update the record in table data
+        tableData.put(recordId, existingRecord);
+        
+        // Write back to file
+        if (!writeTableFile(tableFile, tableData)) {
+            return new Response(false, "Error writing to table file: " + schema.tableName());
+        }
+        
+        // Return success response with the updated record (including ID)
+        JSONObject updatedRecord = new JSONObject(existingRecord.toString());
+        updatedRecord.put("id", recordId);
+        
+        return new Response(true, "Record with ID '" + recordId + "' updated successfully", updatedRecord);
     }
 
+    /**
+     * Deletes a record from the specified table.
+     *
+     * <p>How to use:</p>
+     * <ul>
+     *   <li>Specify the target table via {@code new Request(Schema.<TABLE>.tableName())}</li>
+     *   <li>Provide the target record via {@link internal.query.Request#recordId(String)}</li>
+     * </ul>
+     *
+     * <p>Behavior:</p>
+     * <ul>
+     *   <li>Validates that the table exists and the record is present</li>
+     *   <li>Removes the record from the table</li>
+     *   <li>Persists the updated table JSON back to disk</li>
+     * </ul>
+     *
+     * <p>Example:</p>
+     * <pre>{@code
+     * Database db = Database.getInstance();
+     * Response r = db.delete(
+     *     new Request(Schema.USERS.tableName())
+     *         .recordId("1")
+     * );
+     * }</pre>
+     *
+     * <p>Return value:</p>
+     * <ul>
+     *   <li>On success: {@link internal.query.Response#isSuccess()} is true. No record is returned</li>
+     *   <li>On failure: {@code isSuccess()} is false and {@link internal.query.Response#getMessage()} describes the error</li>
+     * </ul>
+     *
+     * @param request Request containing the target table and {@code recordId}
+     * @return Response describing the outcome of the deletion
+     */
     @Override
     public Response delete(Request request) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'delete'");
+        if (request == null) {
+            return new Response(false, "Request cannot be null");
+        }
+        
+        String tableName = request.getTable();
+        if (tableName == null || tableName.isEmpty()) {
+            return new Response(false, "Table name is required");
+        }
+        
+        String recordId = request.getRecordId();
+        if (recordId == null || recordId.isEmpty()) {
+            return new Response(false, "Record ID is required for delete operation");
+        }
+        
+        // Validate table exists in schema
+        Schema schema = getSchemaFromFName(tableName);
+        if (schema == null) {
+            return new Response(false, "Table '" + tableName + "' does not exist in schema");
+        }
+        
+        // Read the table file
+        File tableFile = new File(this.databaseRoot, schema.tableName());
+        JSONObject tableData = readTableFile(tableFile);
+        
+        if (tableData == null) {
+            return new Response(false, "Error reading table file: " + schema.tableName());
+        }
+        
+        // Check if record exists
+        if (!tableData.has(recordId)) {
+            return new Response(false, "Record with ID '" + recordId + "' does not exist");
+        }
+        
+        // Remove the record
+        tableData.remove(recordId);
+        
+        // Write back to file
+        if (!writeTableFile(tableFile, tableData)) {
+            return new Response(false, "Error writing to table file: " + schema.tableName());
+        }
+        
+        return new Response(true, "Record with ID '" + recordId + "' deleted successfully");
     }
     
     /**
