@@ -1,10 +1,10 @@
 # Virtual Scroll Access System
 
 **Team Members:**
-- Student A : [Martin Liu]
-- Student B : [Natsu Lu]
-- Student C : [Rick Honda]
-- Student D : [Haley Tran]
+- Developer : [Martin Liu] 
+- Developer : [Natsu Lu]
+- Product Owner, Developer : [Rick Honda]
+- Scrum Master, Developer : [Haley Tran]
 
 ## Quick Start
 ### Prerequisites
@@ -31,7 +31,7 @@ gradle run
 
 ### Running Tests
 ```bash
-# clean and test with jacoco, pass if coverage >= 75%
+# clean and test, generating JacocoTestReport
 ./gradlew clean test jacocoTestReport
 ```
 
