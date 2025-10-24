@@ -5,13 +5,9 @@ import scroll.service.FileRow;
 import scroll.service.Page;
 import scroll.service.PageRequest;
 import scroll.service.ScrollService;
-<<<<<<< HEAD
-import ui.GuestViewScroll;
-=======
 import scroll.service.TableController;
 import ui.GuestViewScroll;
 import ui.TableView;
->>>>>>> origin/search-filter
 
 /**
  * Main application class
@@ -46,14 +42,8 @@ public class App {
         // display guest view scroll
         GuestViewScroll.showTable();
 
-<<<<<<< HEAD
-        */
-
-        }
-=======
         // Search and filter scroll 
         GuestViewScroll.searchAndFilter();
->>>>>>> origin/search-filter
 
         // TABLE CONTROLLER
         String search     = "u3";
@@ -77,13 +67,8 @@ public class App {
 
     
     }
-<<<<<<< HEAD
-=======
- 
 }
-
-
-
+ 
 /*
 import bootstrap.Bootstrap;
 import scroll.model.Scroll;
@@ -95,4 +80,3 @@ import scroll.service.ScrollService;
 import scroll.service.TableController;
 import ui.TableView;
  */
->>>>>>> origin/search-filter

@@ -220,13 +220,13 @@ public class GuestViewScroll {
 
         System.out.println("Unknown command");
     }
-<<<<<<< HEAD:src/main/java/UI/GuestViewScroll.java
+    }
 
     public static void main(String[] args) {
         // showAllScrolls();
         showTable();
         searchAndFilter();
-=======
->>>>>>> origin/search-filter:src/main/java/ui/GuestViewScroll.java
     }
+
+      
 }

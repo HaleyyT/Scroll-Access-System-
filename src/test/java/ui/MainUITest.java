@@ -19,17 +19,6 @@ import org.junit.jupiter.api.TestMethodOrder;
 
 import internal.models.Database;
 import internal.models.schemas.User;
-<<<<<<< HEAD
-import ui.AuthUI;
-import ui.MainUI;
-
-import org.junit.jupiter.api.*;
-
-import java.io.*;
-
-import static org.junit.jupiter.api.Assertions.*;
-=======
->>>>>>> origin/search-filter
 
 /**
  * Test class for MainUI
