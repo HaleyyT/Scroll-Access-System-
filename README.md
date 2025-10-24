@@ -1,10 +1,10 @@
 # Virtual Scroll Access System
 
 **Team Members:**
-- Developer : [Martin Liu] 
-- Developer : [Natsu Lu]
-- Product Owner, Developer : [Rick Honda]
-- Scrum Master, Developer : [Haley Tran]
+- [Martin Liu] - Developer
+- [ Natsu Lu ] - Developer
+- [Rick Honda] - Developer, Product Owner
+- [Haley Tran] - Developer, Scrum Master
 
 ## Quick Start
 ### Prerequisites
@@ -52,15 +52,5 @@ Found in path: build/reports/jacoco/test/html/index.html
 # Get help on available tasks
 ./gradlew tasks
 ```
-
-
-## How we divided the work
-- Student A : [Martin Liu]
-    
-- Student B : [Natsu Lu]
-   
-- Student C : [Rick Honda]
-
-- Student D : [Haley Tran]
 
 
