@@ -1,11 +1,12 @@
 package UI;
 
-import java.io.Console;
-import java.util.Scanner;
 import java.awt.GraphicsEnvironment;
-import javax.swing.JPasswordField;
-import javax.swing.JOptionPane;
+import java.io.Console;
 import java.util.Arrays;
+import java.util.Scanner;
+
+import javax.swing.JOptionPane;
+import javax.swing.JPasswordField;
 
 import auth.model.AuthResult;
 import auth.service.AuthService;
@@ -75,7 +76,7 @@ public class AuthUI {
             }
         }
 
-        scanner.close();
+        //scanner.close();
     }
 
     private void ensureDefaultAdmin() {
