@@ -19,6 +19,14 @@ import org.junit.jupiter.api.TestMethodOrder;
 
 import internal.models.Database;
 import internal.models.Schema;
+import internal.models.schemas.User;
+import UI.AuthUI;
+
+import org.junit.jupiter.api.*;
+
+import java.io.*;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Test class for AuthUI
@@ -90,6 +98,28 @@ public class AuthUITest {
         assertTrue((Boolean) method.invoke(authUI, "user.name@domain.co.uk"));
         assertTrue((Boolean) method.invoke(authUI, "user+tag@example.org"));
         assertTrue((Boolean) method.invoke(authUI, "123@test.com"));
+    }
+
+    @Test
+    @Order(0)
+    @DisplayName("Should seed default admin on startup if missing")
+    void testAdminSeeding() throws Exception {
+        // Ensure clean DB
+        if (userFile.exists()) userFile.delete();
+        if (passwordFile.exists()) passwordFile.delete();
+
+        // Start UI which triggers seeding
+        AuthUI authUI = new AuthUI();
+
+        // Verify admin user exists
+        auth.repository.UserRepository ur = new auth.repository.UserRepository();
+        internal.models.schemas.User admin = ur.findByUsername("admin");
+        assertNotNull(admin, "Admin user should be seeded");
+        assertEquals("admin", admin.getUsername());
+
+        // Verify password hash exists
+        auth.repository.PasswordRepository pr = new auth.repository.PasswordRepository();
+        assertTrue(pr.checkPassword(admin.getUserId(), "admin123"), "Admin password should be set");
     }
     
     @Test

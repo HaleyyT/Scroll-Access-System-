@@ -19,6 +19,14 @@ import org.junit.jupiter.api.TestMethodOrder;
 
 import internal.models.Database;
 import internal.models.schemas.User;
+import UI.AuthUI;
+import UI.MainUI;
+
+import org.junit.jupiter.api.*;
+
+import java.io.*;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Test class for MainUI
@@ -63,7 +71,7 @@ public class MainUITest {
             "test@example.com",
             "0412345678",
             "Test User",
-            "customer"
+            "user"
         );
         
         // Create mock AuthUI
@@ -98,7 +106,7 @@ public class MainUITest {
         assertTrue(output.contains("Virtual Scroll Access System"));
         assertTrue(output.contains("VSAS"));
         assertTrue(output.contains("Test User"));
-        assertTrue(output.contains("CUSTOMER"));
+        assertTrue(output.contains("USER"));
     }
     
     @Test
@@ -214,7 +222,7 @@ public class MainUITest {
         assertTrue(output.contains("Test User"));
         assertTrue(output.contains("test@example.com"));
         assertTrue(output.contains("0412345678"));
-        assertTrue(output.contains("CUSTOMER"));
+        assertTrue(output.contains("USER"));
     }
     
     @Test
@@ -315,7 +323,7 @@ public class MainUITest {
         assertEquals("testuser", retrievedUser.getUsername());
         assertEquals("test@example.com", retrievedUser.getEmail());
         assertEquals("Test User", retrievedUser.getFullName());
-        assertEquals("customer", retrievedUser.getUserType());
+        assertEquals("user", retrievedUser.getUserType());
     }
     
     // ==================== Integration Tests ====================
@@ -419,7 +427,7 @@ public class MainUITest {
             "special@example.com",
             "0412345678",
             "O'Brien-Smith Jr.",
-            "customer"
+            "user"
         );
         
         String input = "1\n" +
@@ -445,7 +453,7 @@ public class MainUITest {
             "long@example.com",
             "0412345678",
             "Very Long Full Name That Goes On And On",
-            "customer"
+            "user"
         );
         
         String input = "2\n";
@@ -572,6 +580,131 @@ public class MainUITest {
         String output = outputStream.toString();
         int vsasCount = countOccurrences(output, "VSAS");
         assertTrue(vsasCount >= 2); // Should appear multiple times
+    }
+
+    // ==================== Admin Panel Tests ====================
+
+    @Test
+    @Order(26)
+    @DisplayName("Admin panel should list all users")
+    void testAdminListUsers() {
+        // seed users
+        auth.repository.UserRepository ur = new auth.repository.UserRepository();
+        ur.saveUser(new User("100", "alice", "a@example.com", "0411111111", "Alice", "user"));
+        ur.saveUser(new User("101", "bob", "b@example.com", "0411111112", "Bob", "user"));
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // Navigate: 3(Admin Panel) -> 1(List users) -> 6(Back) -> 2(Logout)
+        String input = "3\n1\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("alice"));
+        assertTrue(out.contains("bob"));
+    }
+
+    @Test
+    @Order(27)
+    @DisplayName("Admin panel should add a user and set password")
+    void testAdminAddUser() {
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 2(Add) -> fields -> 6(Back) -> 2(Logout)
+        StringBuilder sb = new StringBuilder();
+        sb.append("3\n");
+        sb.append("2\n"); // Add user
+        sb.append("\n");  // userId blank = auto
+        sb.append("newuser\n");
+        sb.append("newpass\n");
+        sb.append("new@example.com\n");
+        sb.append("0412000000\n");
+        sb.append("New User\n");
+        sb.append("user\n");
+        sb.append("6\n");
+        sb.append("2\n");
+
+        System.setIn(new ByteArrayInputStream(sb.toString().getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        auth.repository.UserRepository ur = new auth.repository.UserRepository();
+        User created = ur.findByUsername("newuser");
+        assertNotNull(created, "User should be created");
+        auth.repository.PasswordRepository pr = new auth.repository.PasswordRepository();
+        assertTrue(pr.checkPassword(created.getUserId(), "newpass"), "Password should be set");
+    }
+
+    @Test
+    @Order(28)
+    @DisplayName("Admin panel should delete a user and password")
+    void testAdminDeleteUser() {
+        // create user
+        auth.repository.UserRepository ur = new auth.repository.UserRepository();
+        auth.repository.PasswordRepository pr = new auth.repository.PasswordRepository();
+        User u = new User("555", "todelete", "d@example.com", "0412999999", "To Delete", "user");
+        assertTrue(ur.saveUser(u));
+        pr.savePassword("555", "pwd");
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 3(Delete) -> 555 -> 6(Back) -> 2(Logout)
+        String input = "3\n3\n555\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        assertNull(ur.findById("555"));
+        assertFalse(pr.checkPassword("555", "pwd"));
+    }
+
+    @Test
+    @Order(29)
+    @DisplayName("Admin panel should toggle user type")
+    void testAdminToggleUserType() throws Exception {
+        // create user
+        auth.repository.UserRepository ur = new auth.repository.UserRepository();
+        User u = new User("777", "toggleme", "t@example.com", "0412666666", "Toggle Me", "user");
+        assertTrue(ur.saveUser(u));
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 5(Toggle) -> id -> new type -> 6 -> 2
+        String input = "3\n5\n777\nadmin\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        // verify file updated
+        File usersFile = new File(TEST_DB_NAME, Schema.USERS.tableName());
+        try (FileReader r = new FileReader(usersFile)) {
+            org.json.JSONObject all = new org.json.JSONObject(new org.json.JSONTokener(r));
+            String t = all.getJSONObject("777").getString("user_type");
+            assertEquals("admin", t);
+        }
+    }
+
+    @Test
+    @Order(30)
+    @DisplayName("Admin panel should show scroll stats")
+    void testAdminScrollStats() {
+        // create a scroll via service
+        bootstrap.Bootstrap.scrollService().upload("Doc1", "u1", "text/plain", "hi".getBytes());
+        bootstrap.Bootstrap.scrollService().upload("PDF", "u2", "application/pdf", "xx".getBytes());
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> 6 -> 2
+        String input = "3\n4\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll stats"));
+        assertTrue(out.contains("Doc1") || out.contains("PDF"));
     }
     
     // ==================== Helper Methods ====================

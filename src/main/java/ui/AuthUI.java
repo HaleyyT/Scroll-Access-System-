@@ -1,7 +1,11 @@
-package ui;
+package UI;
 
 import java.io.Console;
 import java.util.Scanner;
+import java.awt.GraphicsEnvironment;
+import javax.swing.JPasswordField;
+import javax.swing.JOptionPane;
+import java.util.Arrays;
 
 import auth.model.AuthResult;
 import auth.service.AuthService;
@@ -17,6 +21,12 @@ public class AuthUI {
     private final AuthService authService;
     private final Scanner scanner;
     private User currentUser;
+    // Default admin credentials (seeded silently on startup if missing)
+    private static final String DEFAULT_ADMIN_USERNAME = "admin";
+    private static final String DEFAULT_ADMIN_PASSWORD = "admin123";
+    private static final String DEFAULT_ADMIN_EMAIL = "admin@example.com";
+    private static final String DEFAULT_ADMIN_PHONE = "+61 412 345 678";
+    private static final String DEFAULT_ADMIN_FULLNAME = "System Administrator";
 
     public AuthUI() {
         // Initialize database
@@ -25,6 +35,9 @@ public class AuthUI {
         this.authService = new AuthServiceImpl();
         this.scanner = new Scanner(System.in);
         this.currentUser = null;
+
+        // Ensure a default admin exists without printing to stdout
+        ensureDefaultAdmin();
     }
 
     /**
@@ -63,6 +76,31 @@ public class AuthUI {
         }
 
         scanner.close();
+    }
+
+    private void ensureDefaultAdmin() {
+        try {
+            auth.repository.UserRepository ur = new auth.repository.UserRepository();
+            auth.repository.PasswordRepository pr = new auth.repository.PasswordRepository();
+            internal.models.schemas.User existing = ur.findByUsername(DEFAULT_ADMIN_USERNAME);
+            if (existing == null) {
+                String adminId = ur.generateUserId();
+                internal.models.schemas.User admin = new internal.models.schemas.User(
+                    adminId,
+                    DEFAULT_ADMIN_USERNAME,
+                    DEFAULT_ADMIN_EMAIL,
+                    DEFAULT_ADMIN_PHONE,
+                    DEFAULT_ADMIN_FULLNAME,
+                    "admin"
+                );
+                boolean ok = ur.saveUser(admin);
+                if (ok) {
+                    pr.savePassword(adminId, DEFAULT_ADMIN_PASSWORD);
+                }
+            }
+        } catch (Exception ignored) {
+            // Silent: do not block UI if seeding fails
+        }
     }
 
     /**
@@ -150,8 +188,8 @@ public class AuthUI {
         System.out.print("Full Name: ");
         String fullName = scanner.nextLine().trim();
 
-        // Default user type is "customer" (not admin)
-        String userType = "customer";
+        // Default user type is "user" (not admin)
+        String userType = "user";
 
         // Attempt registration
         AuthResult result = authService.register(userId, username, password, email, 
@@ -270,11 +308,33 @@ public class AuthUI {
             // Console available - use readPassword for hidden input
             char[] passwordChars = console.readPassword();
             return new String(passwordChars);
-        } else {
-            // Console not available (e.g., in IDE) - fall back to Scanner
-            // Note: password will be visible in this case
-            return scanner.nextLine();
         }
+
+        // No console (e.g., running inside IDE).
+        // Avoid Swing when tests inject System.in (ByteArrayInputStream) to prevent blocking.
+        boolean injectedInput = System.in instanceof java.io.ByteArrayInputStream;
+        if (!GraphicsEnvironment.isHeadless() && !injectedInput) {
+            JPasswordField passwordField = new JPasswordField();
+            int result = JOptionPane.showConfirmDialog(
+                null,
+                passwordField,
+                "Password:",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE
+            );
+            if (result == JOptionPane.OK_OPTION) {
+                char[] pwd = passwordField.getPassword();
+                String out = new String(pwd);
+                Arrays.fill(pwd, '\0');
+                return out;
+            } else {
+                // Treat cancel as empty input so callers can handle validation
+                return "";
+            }
+        }
+
+        // Headless fallback (e.g., tests/CI): visible input
+        return scanner.nextLine();
     }
 }
 

@@ -315,6 +315,20 @@ public class PasswordRepositoryTest {
         assertFalse(passwordRepository.checkPassword(userId, "mypassword"), "Different case should not match");
         assertFalse(passwordRepository.checkPassword(userId, "MYPASSWORD"), "Different case should not match");
     }
+
+    /**
+     * Test Case 17: Delete password hash for a user
+     */
+    @Test
+    @DisplayName("Should delete password hash for user")
+    void testDeletePassword() {
+        String userId = "userDel";
+        String password = "secret";
+        passwordRepository.savePassword(userId, password);
+        assertTrue(passwordRepository.checkPassword(userId, password), "Password should be set");
+        assertTrue(passwordRepository.deletePassword(userId), "deletePassword should return true");
+        assertFalse(passwordRepository.checkPassword(userId, password), "Password should be removed");
+    }
     
     /**
      * Test Case 14: Test very long password

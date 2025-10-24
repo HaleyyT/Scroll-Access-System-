@@ -553,6 +553,37 @@ public class UserRepositoryTest {
         assertEquals(userId, foundUser.getUserId(), "User ID should match");
         assertEquals(username, foundUser.getUsername(), "Username should match");
     }
+
+    /**
+     * Test Case 26: listAllUsers returns all saved users
+     */
+    @Test
+    @DisplayName("Should list all users via listAllUsers")
+    void testListAllUsers() {
+        User user1 = new User("10", "u10", "u10@example.com", "0400000000", "U Ten", "user");
+        User user2 = new User("11", "u11", "u11@example.com", "0400000001", "U Eleven", "admin");
+        assertTrue(userRepository.saveUser(user1));
+        assertTrue(userRepository.saveUser(user2));
+
+        org.json.JSONObject all = userRepository.listAllUsers();
+        assertNotNull(all);
+        assertTrue(all.has("10"));
+        assertTrue(all.has("11"));
+    }
+
+    /**
+     * Test Case 27: deleteUserById removes user by id
+     */
+    @Test
+    @DisplayName("Should delete user by id")
+    void testDeleteUserById() {
+        User user = new User("42", "delme", "d@example.com", "0400000042", "Delete Me", "user");
+        assertTrue(userRepository.saveUser(user));
+
+        boolean removed = userRepository.deleteUserById("42");
+        assertTrue(removed, "deleteUserById should return true");
+        assertNull(userRepository.findById("42"), "User should be removed");
+    }
     
     /**
      * Test Case 25: Whitespace in username
