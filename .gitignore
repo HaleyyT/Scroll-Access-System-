@@ -20,5 +20,19 @@ lib/
 # OS junk
 .DS_Store
 
+
+# editor backup files
+*~
+.LCK*
+.#*
+\#*\#
+*.swp
+*.swo
+
+# Runtime & DB/json artifacts
+/database/*.db
+/database/*.lock
+/storage/scroll/*
+
 # database
 # database/
