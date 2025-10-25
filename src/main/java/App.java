@@ -31,7 +31,7 @@ public class App {
         ScrollId id = svc.upload("Hello", "U1", "text/plain", "hi".getBytes());
         Scroll s = svc.download(id);
 
-        System.out.println(s.title() + " " + s.sizeBytes()); // expect: Hello 2
+        //System.out.println(s.title() + " " + s.sizeBytes()); // expect: Hello 2
 
         ScrollId id2 = svc.upload("great!", "U2", "application/pdf", "cool".getBytes());
         svc.download(id2);
@@ -41,6 +41,7 @@ public class App {
 
         svc.list();
 
+        System.out.println("\n                ========== Guest View for Scrolls ==========\n");
         // display guest view scroll
         GuestViewScroll.showTable();
 

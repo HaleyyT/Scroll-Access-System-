@@ -1,0 +1,16 @@
+{
+  "haley": {
+    "full_name": "Haley Tran",
+    "user_type": "user",
+    "phone_number": "0451 000 999",
+    "email": "haley@gmail.com",
+    "username": "haley"
+  },
+  "1": {
+    "full_name": "System Administrator",
+    "user_type": "admin",
+    "phone_number": "+61 412 345 678",
+    "email": "admin@example.com",
+    "username": "admin"
+  }
+}
