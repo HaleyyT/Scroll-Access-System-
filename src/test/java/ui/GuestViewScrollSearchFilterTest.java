@@ -61,7 +61,7 @@ class GuestViewScrollSearchFilterTest {
         GuestViewScroll.searchAndFilter();
 
         String s = out.toString(StandardCharsets.UTF_8);
-        assertTrue(s.contains("Commands: n, p, s title|size|type, pagesize <n>, r, q"),
+        assertTrue(s.contains("Move to last or next page  -  n: next page|  p: previous page"),
             () -> "Should print commands banner.\n" + s);
 
         // Note: meta uses an en-dash between start–end
@@ -83,7 +83,7 @@ class GuestViewScrollSearchFilterTest {
             () -> "Should stay at zero totals after navigation/sorting on empty DB.\n" + s);
 
         // sanity: printed the commands banner at the top
-        assertTrue(s.contains("Commands: n, p, s title|size|type, pagesize <n>, r, q"));
+        assertTrue(s.contains("Move to last or next page  -  n: next page|  p: previous page"));
     }
 
     @Test
@@ -95,7 +95,7 @@ class GuestViewScrollSearchFilterTest {
         GuestViewScroll.searchAndFilter();
 
         String s = out.toString(StandardCharsets.UTF_8);
-        assertTrue(s.contains("Commands: n, p, s title|size|type, pagesize <n>, r, q"));
+        assertTrue(s.contains("Move to last or next page  -  n: next page|  p: previous page"));
         assertTrue(s.contains("Showing 0–0 of 0 (page 1 of 1)"));
     }
 }
