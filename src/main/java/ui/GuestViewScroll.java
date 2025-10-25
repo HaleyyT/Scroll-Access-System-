@@ -174,7 +174,11 @@ public class GuestViewScroll {
     int size = 5;
     java.util.Comparator<scroll.service.FileRow> sort = scroll.service.ScrollService.sortByTitle();
 
-    System.out.println("\nCommands: n, p, s title|size|type, pagesize <n>, r, q");
+    System.out.println("\nCOMMANDS:");
+    System.out.println("Move to last or next page  -  n: next page|  p: previous page");
+    System.out.println("Sorting by <input>  -  s title|  s size  |  s type");
+    System.out.println("Set the pageszie to view up to <n> of scrolls  -  pagesize <n>");
+    System.out.println("Reset or quit  -  r: reset  |  q: quit");
     while (true) {
         // Ask the service for the current page
         scroll.service.Page<scroll.service.FileRow> result = svc.list(
