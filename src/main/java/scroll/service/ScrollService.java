@@ -10,6 +10,8 @@ import scroll.model.Scroll;
 import scroll.model.ScrollId;
 import scroll.repository.ScrollRepository;
 
+
+
 /**
  * Application service for uploading, downloading, and listing scrolls
  * Validate inputs (title/owner/type/size)
@@ -113,4 +115,52 @@ public class ScrollService {
     public static Comparator<FileRow> sortByType()  {
         return Comparator.comparing(fr -> fr.mimeType == null ? "" : fr.mimeType.toLowerCase(Locale.ROOT)); // <-- fix 3
     }
+
+    public static record Preview(
+        String id,
+        String title,
+        String ownerId,
+        String mimeType,
+        long sizeBytes,
+        java.time.Instant uploadedAt,
+        byte[] headBytes,
+        String headText
+    ) {}
+
+    public Preview preview(ScrollId id, int headLimit) {
+      // find metadata (no bytes)
+      var meta = repo.findById(id).orElseThrow(() -> new java.util.NoSuchElementException("not found"));
+      // Current findById likely loads bytes & increments.
+      // If so, add a metadata-only path OR refactor:
+      var metaOnly = list().stream()
+          .filter(s -> s.id().equals(id))
+          .findFirst()
+          .orElseThrow(() -> new java.util.NoSuchElementException("not found"));
+  
+      byte[] head = repo.readFileHead(id, Math.max(64, headLimit));
+      String text = null;
+      if ("text/plain".equalsIgnoreCase(metaOnly.type())) {
+          // decode safely (fallback to UTF-8; sanitize control chars)
+          text = new String(head, java.nio.charset.StandardCharsets.UTF_8)
+                      .replaceAll("\\p{Cntrl}&&[^\\n\\r\\t]", " ");
+          // truncate to a reasonable line count/length if needed
+          if (text.length() > headLimit) text = text.substring(0, headLimit);
+      }
+      return new Preview(
+          metaOnly.id().value(),
+          metaOnly.title(),
+          metaOnly.ownerId(),
+          metaOnly.type(),
+          metaOnly.sizeBytes(),
+          metaOnly.uploadedAt(),
+          head,
+          text
+      );
+
+    }
+    
+
+
 }
+
+
