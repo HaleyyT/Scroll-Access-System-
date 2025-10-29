@@ -33,6 +33,8 @@ lib/
 /database/*.db
 /database/*.lock
 /storage/scroll/*
+database/*.json
+database/uploads/
 
 # database
 # database/
