@@ -161,7 +161,7 @@ public class GuestViewScroll {
     System.out.print("Filter by type (e.g. pdf, text/plain, application/pdf, blank for all): ");
     String typeInput = sc.nextLine().trim();
 
-    // Normalize simple inputs like "pdf" or "text" → real MIME, also allow prefixes like "application/"
+    // Normalize simple inputs like "pdf" or "text" -> real MIME, also allow prefixes like "application/"
     String mimeFilter = switch (typeInput.toLowerCase()) {
         case ""     -> null;
         case "pdf"  -> "application/pdf";
@@ -179,11 +179,12 @@ public class GuestViewScroll {
     System.out.println("Sorting by <input>  -  s title|  s size  |  s type");
     System.out.println("Set the pageszie to view up to <n> of scrolls  -  pagesize <n>");
     System.out.println("Reset or quit  -  r: reset  |  q: quit");
+    System.out.println("Scroll preview  -  preview <scroll-ID>  |  preview #<line-number(current page)>");
     while (true) {
         // Ask the service for the current page
         scroll.service.Page<scroll.service.FileRow> result = svc.list(
             keyword.isBlank() ? null : keyword, // search across fields (title/owner/etc.)
-            null,                                // ownerFilter (you can add a dedicated prompt later)
+            null,                      
             mimeFilter,                          // exact or prefix (null for no filter)
             sort,                                // current sort
             new scroll.service.PageRequest(page, size)
@@ -218,6 +219,40 @@ public class GuestViewScroll {
             catch (Exception ignored) {}
             continue;
         }
+        // preview by ID
+        if (cmd.startsWith("preview ")) {
+            String arg = cmd.substring("preview ".length()).trim();
+            String idToUse = null;
+        
+            if (arg.startsWith("#")) {
+                // preview by row number on the current page
+                try {
+                    int row = Integer.parseInt(arg.substring(1)) - 1; 
+                    var pageRows = result.content(); 
+                    if (row >= 0 && row < pageRows.size()) {
+                        idToUse = pageRows.get(row).id;  // FileRow.id (plain UUID string)
+                    } else {
+                        System.out.println("Row out of range.");
+                    }
+                } catch (NumberFormatException e) {
+                    System.out.println("Usage: preview #<row>  (e.g., preview #1)");
+                }
+            } else {
+                // preview by explicit ID
+                idToUse = arg;
+            }
+        
+            if (idToUse != null) {
+                try {
+                    var p = svc.preview(new scroll.model.ScrollId(idToUse), 16 * 1024);
+                    renderPreview(p);  // your pretty-printer
+                } catch (Exception ex) {
+                    System.out.println("Preview failed: " + ex.getMessage());
+                }
+            }
+            continue;
+        }
+
         if (cmd.equals("s title")) { sort = scroll.service.ScrollService.sortByTitle(); page = 0; continue; }
         if (cmd.equals("s size"))  { sort = scroll.service.ScrollService.sortBySize();  page = 0; continue; }
         if (cmd.equals("s type"))  { sort = scroll.service.ScrollService.sortByType();  page = 0; continue; }
@@ -225,6 +260,44 @@ public class GuestViewScroll {
         System.out.println("Unknown command");
     }
     }
+
+
+    // --- Preview UI ---
+    private static void renderPreview(scroll.service.ScrollService.Preview p) {
+        System.out.println("\n==== Preview ====");
+        System.out.println("ID:    " + p.id());
+        System.out.println("Title: " + p.title());
+        System.out.println("Owner: " + p.ownerId());
+        System.out.println("Type:  " + p.mimeType());
+        System.out.println("Size:  " + p.sizeBytes() + " bytes");
+
+        // Pretty date (null-safe)
+        String uploadedStr = "(unknown)";
+        if (p.uploadedAt() != null) {
+            uploadedStr = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                .withZone(java.time.ZoneId.systemDefault())
+                .format(p.uploadedAt());
+        }
+        System.out.println("Uploaded: " + uploadedStr);
+
+        // Head text limited to first 10 lines (if any)
+        if (p.headText() != null && !p.headText().isBlank()) {
+            System.out.println("\n------ Text snippet (first 10 lines) ------");
+            String[] lines = p.headText().split("\\R", -1);
+            int show = Math.min(10, lines.length);
+            for (int i = 0; i < show; i++) System.out.println(lines[i]);
+            if (lines.length > show) {
+                System.out.println("... +" + (lines.length - show) + " more lines");
+            }
+        } else if (p.headBytes() != null && p.headBytes().length > 0) {
+            System.out.println("\n(Binary content previewed; no text to display)");
+        } else {
+            System.out.println("\n(No preview content available)");
+        }
+        System.out.println("==== End Preview ====\n");
+    }
+
+    
 
     public static void main(String[] args) {
         // showAllScrolls();
