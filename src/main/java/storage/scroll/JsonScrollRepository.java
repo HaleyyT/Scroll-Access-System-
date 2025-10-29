@@ -83,7 +83,8 @@ public class JsonScrollRepository implements ScrollRepository {
           m.getString("owner_id"),
           m.getLong("size_bytes"),
           m.getString("type"),
-          bytes
+          bytes,
+          java.time.Instant.parse(m.getString("created_at"))
       ));
     } catch (IOException e) { throw new UncheckedIOException(e); }
   }
@@ -100,7 +101,8 @@ public class JsonScrollRepository implements ScrollRepository {
           m.getString("owner_id"),
           m.getLong("size_bytes"),
           m.getString("type"),
-          null 
+          null,  // no content 
+          java.time.Instant.parse(m.getString("created_at"))
       ));
     }
     return out;
@@ -130,4 +132,49 @@ public class JsonScrollRepository implements ScrollRepository {
     Files.writeString(tmp, obj.toString(2));
     Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
   }
+
+
+  /** Resolve the absolute path to the content file for a given scroll id. */
+  private Path resolveFilePath(ScrollId id) {
+    // Load the table to find binary_path if present
+    JSONObject all = readJson(table);
+    JSONObject m = all.optJSONObject(id.value());
+    if (m != null) {
+        // 1) Prefer the stored path
+        String rel = m.optString("binary_path", "").trim();
+        if (!rel.isEmpty()) {
+            return root.resolve(rel);
+        }
+        // 2) Fall back to inferring by MIME type if binary_path is missing
+        String type = m.optString("type", "");
+        String ext = switch (type) {
+            case "text/plain"       -> ".txt";
+            case "application/pdf"  -> ".pdf";
+            default                 -> ".bin";
+        };
+        return uploads.resolve(id.value() + ext);
+    }
+
+    // 3) If no metadata record exists, fall back to a generic .bin in uploads
+    return uploads.resolve(id.value() + ".bin");
+  }
+
+
+  // Preview helper: read only the head of the file (no counter increment)
+  @Override
+  public byte[] readFileHead(ScrollId id, int maxBytes) {
+      Path file = resolveFilePath(id);
+      if (!Files.exists(file)) return new byte[0];
+      try (var in = Files.newInputStream(file)) {
+          int n = Math.max(0, Math.min(maxBytes, 1 << 20)); // cap to 1MB
+          return in.readNBytes(n);
+      } catch (IOException e) {
+          return new byte[0];
+      }
+
+  }
+
+
+
+
 }
