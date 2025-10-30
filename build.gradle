@@ -17,6 +17,8 @@ repositories {
 dependencies {
     implementation 'org.json:json:20231013' // Replace with the latest version
     testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
+    testImplementation 'org.mockito:mockito-core:5.+'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.+'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
