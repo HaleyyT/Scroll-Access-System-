@@ -491,7 +491,7 @@ public class Database implements DatabaseRequests {
                     // Apply filters if provided
                     if (filters != null && filters.length() > 0) {
                         if (!matchesFilters(mergedRecord, filters)) {
-                            continue; // Skip if doesn't match filters
+                            continue; 
                         }
                     }
                     
@@ -554,21 +554,20 @@ public class Database implements DatabaseRequests {
     }
 
     /**
-     * Inserts a new record into the specified table.
+     * Inserts or updates a record in the specified table (upsert operation).
      *
      * <p>How to use:</p>
      * <ul>
      *   <li>Specify the target table via {@code new Request(Schema.<TABLE>.tableName())}</li>
      *   <li>Provide the record attributes via {@link internal.query.Request#data(JSONObject)}</li>
-     *   <li>Optionally provide {@link internal.query.Request#recordId(String)} to force a specific ID; if not provided, an ID is auto-generated</li>
+     *   <li>Optionally provide {@link internal.query.Request#recordId(String)} to specify an ID</li>
      * </ul>
      *
      * <p>Behavior:</p>
      * <ul>
-     *   <li>Validates that the table exists in {@link Schema}</li>
-     *   <li>Loads the current table data from disk</li>
-     *   <li>Generates a unique, sequential string ID if none is provided</li>
-     *   <li>Fails if the provided ID already exists (use {@link #modify(Request)} to update instead)</li>
+     *   <li>If no recordId provided: auto-generates a unique ID and creates a new record</li>
+     *   <li>If recordId provided and exists: updates the existing record (partial update - only specified fields)</li>
+     *   <li>If recordId provided but doesn't exist: creates a new record with that ID</li>
      *   <li>Persists the updated table JSON back to disk</li>
      * </ul>
      *
@@ -599,26 +598,23 @@ public class Database implements DatabaseRequests {
      *             .put("hash", "hashed_password"))
      * );
      *
-     * // 3) Upload a scroll for that user (auto-generated ID)
-     * Response uploadScroll = db.write(
-     *     new Request(Schema.SCROLLS.tableName())
+     * // 3) Update a user's email (partial update)
+     * Response updateUser = db.write(
+     *     new Request(Schema.USERS.tableName())
+     *         .recordId(userId)
      *         .data(new JSONObject()
-     *             .put("scroll_name", "Ancient Wisdom")
-     *             .put("user_id", userId)
-     *             .put("upload_date", "2025-01-01")
-     *             .put("binary_path", "uploads/scroll.pdf")
-     *             .put("download_count", "0"))
+     *             .put("email", "newemail@example.com"))
      * );
      * }</pre>
      *
      * <p>Return value:</p>
      * <ul>
-     *   <li>On success: {@link internal.query.Response#isSuccess()} is true and {@link internal.query.Response#getData()} contains the created record plus its {@code id}</li>
+     *   <li>On success: {@link internal.query.Response#isSuccess()} is true and {@link internal.query.Response#getData()} contains the record plus its {@code id}</li>
      *   <li>On failure: {@code isSuccess()} is false and {@link internal.query.Response#getMessage()} describes the error</li>
      * </ul>
      *
      * @param request Request containing the target table, the record {@code data}, and an optional {@code recordId}
-     * @return Response describing the outcome and, on success, the created record
+     * @return Response describing the outcome and, on success, the created/updated record
      */
     @Override
     public Response write(Request request) {
@@ -652,45 +648,57 @@ public class Database implements DatabaseRequests {
         
         // Generate or use provided record ID
         String recordId = request.getRecordId();
+        boolean isUpdate = false;
+        
         if (recordId == null || recordId.isEmpty()) {
+            // No ID provided - auto-generate for new record
             recordId = generateRecordId(tableData);
+        } else if (tableData.has(recordId)) {
+            // ID provided and exists - this is an update
+            isUpdate = true;
+        }
+        // else: ID provided but doesn't exist - create new record with that ID
+        
+        JSONObject recordData;
+        if (isUpdate) {
+            // Update existing record (partial update)
+            JSONObject existingRecord = tableData.getJSONObject(recordId);
+            for (String key : data.keySet()) {
+                existingRecord.put(key, data.get(key));
+            }
+            recordData = existingRecord;
+        } else {
+            // Create new record
+            recordData = data;
         }
         
-        // Check if record ID already exists
-        if (tableData.has(recordId)) {
-            return new Response(false, "Record with ID '" + recordId + "' already exists. Use modify() to update existing records.");
-        }
-        
-        // Add the new record
-        tableData.put(recordId, data);
+        // Add/update the record
+        tableData.put(recordId, recordData);
         
         // Write back to file
         if (!writeTableFile(tableFile, tableData)) {
             return new Response(false, "Error writing to table file: " + schema.tableName());
         }
         
-        // Return success response with the created record (including ID)
-        JSONObject createdRecord = new JSONObject(data.toString());
-        createdRecord.put("id", recordId);
+        // Return success response with the record (including ID)
+        JSONObject resultRecord = new JSONObject(recordData.toString());
+        resultRecord.put("id", recordId);
         
-        return new Response(true, "Record created successfully with ID: " + recordId, createdRecord);
+        String action = isUpdate ? "updated" : "created";
+        return new Response(true, "Record " + action + " successfully with ID: " + recordId, resultRecord);
     }
 
     /**
      * Updates an existing record in the specified table.
+     * 
+     * <p><b>Note:</b> This method is now an alias for {@link #write(Request)} with a recordId.
+     * The write() method now performs upsert operations (insert or update).</p>
      *
      * <p>How to use:</p>
      * <ul>
      *   <li>Specify the target table via {@code new Request(Schema.<TABLE>.tableName())}</li>
      *   <li>Provide the target record via {@link internal.query.Request#recordId(String)}</li>
      *   <li>Provide only the fields to change via {@link internal.query.Request#data(JSONObject)}; unspecified fields are left untouched</li>
-     * </ul>
-     *
-     * <p>Behavior:</p>
-     * <ul>
-     *   <li>Validates that the table exists and the record is present</li>
-     *   <li>Merges the provided fields into the existing record (partial update)</li>
-     *   <li>Persists the updated table JSON back to disk</li>
      * </ul>
      *
      * <p>Example:</p>
@@ -705,76 +713,18 @@ public class Database implements DatabaseRequests {
      * );
      * }</pre>
      *
-     * <p>Return value:</p>
-     * <ul>
-     *   <li>On success: {@link internal.query.Response#isSuccess()} is true and {@link internal.query.Response#getData()} contains the full, updated record (including {@code id})</li>
-     *   <li>On failure: {@code isSuccess()} is false and {@link internal.query.Response#getMessage()} describes the error</li>
-     * </ul>
-     *
      * @param request Request containing the target table, the {@code recordId} and the fields to update in {@code data}
      * @return Response describing the outcome and, on success, the updated record
      */
     @Override
     public Response modify(Request request) {
-        if (request == null) {
-            return new Response(false, "Request cannot be null");
-        }
-        
-        String tableName = request.getTable();
-        if (tableName == null || tableName.isEmpty()) {
-            return new Response(false, "Table name is required");
-        }
-        
-        String recordId = request.getRecordId();
-        if (recordId == null || recordId.isEmpty()) {
+        // Validate record ID is provided for modify
+        if (request != null && (request.getRecordId() == null || request.getRecordId().isEmpty())) {
             return new Response(false, "Record ID is required for modify operation");
         }
         
-        JSONObject data = request.getData();
-        if (data == null || data.length() == 0) {
-            return new Response(false, "Data is required for modify operation");
-        }
-        
-        // Validate table exists in schema
-        Schema schema = getSchemaFromFName(tableName);
-        if (schema == null) {
-            return new Response(false, "Table '" + tableName + "' does not exist in schema");
-        }
-        
-        // Read the table file
-        File tableFile = new File(this.databaseRoot, schema.tableName());
-        JSONObject tableData = readTableFile(tableFile);
-        
-        if (tableData == null) {
-            return new Response(false, "Error reading table file: " + schema.tableName());
-        }
-        
-        // Check if record exists
-        if (!tableData.has(recordId)) {
-            return new Response(false, "Record with ID '" + recordId + "' does not exist");
-        }
-        
-        // Get existing record
-        JSONObject existingRecord = tableData.getJSONObject(recordId);
-        
-        // Update fields (partial update - only modify specified fields)
-        for (String key : data.keySet()) {
-            existingRecord.put(key, data.get(key));
-        }
-        
-        // Update the record in table data
-        tableData.put(recordId, existingRecord);
-        
-        // Write back to file
-        if (!writeTableFile(tableFile, tableData)) {
-            return new Response(false, "Error writing to table file: " + schema.tableName());
-        }
-        
-        // Return success response with the updated record (including ID)
-        JSONObject updatedRecord = new JSONObject(existingRecord.toString());
-        updatedRecord.put("id", recordId);
-        
-        return new Response(true, "Record with ID '" + recordId + "' updated successfully", updatedRecord);
+        // Delegate to write() which now handles both insert and update
+        return write(request);
     }
 
     /**
@@ -882,92 +832,5 @@ public class Database implements DatabaseRequests {
         
         return schemaView.toString(2); // Pretty print with 2-space indentation
     }
-    
-    public static void main(String[] args) {
-        Database db = Database.getInstance();
-        System.out.println("Database Schema:");
-        System.out.println(db.toString());
-        System.out.println();
-        
-        // Read all users (SELECT * FROM user)
-        System.out.println("1. Reading all users:");
-        Request allUsersRequest = new Request("user.json");
-        Response allUsersResponse = db.read(allUsersRequest);
-        System.out.println(allUsersResponse.toString());
-        
-        // Read user by ID (using filters)
-        System.out.println("\n2. Reading user with user_id = '1':");
-        Request userByIdRequest = new Request("user.json").filters(
-            new JSONObject().put("user_id", "1")
-        );
-        Response userByIdResponse = db.read(userByIdRequest);
-        System.out.println(userByIdResponse.toString());
-        
-        // Read users by multiple filters
-        System.out.println("\n3. Reading users with username = 'admin':");
-        Request userByUsernameRequest = new Request("user.json").filters(
-            new JSONObject().put("username", "admin")
-        );
-        Response userByUsernameResponse = db.read(userByUsernameRequest);
-        System.out.println(userByUsernameResponse.toString());
-        
-        // Invalid table
-        System.out.println("\n4. Attempting to read from non-existent table:");
-        Request invalidRequest = new Request("invalid.json");
-        Response invalidResponse = db.read(invalidRequest);
-        System.out.println(invalidResponse.toString());
-        System.out.println();
-        
-        // Inner join without filters
-        System.out.println("5. Inner join users and scrolls:");
-        JoinRequest joinRequest1 = new JoinRequest("user.json", "scroll.json")
-            .on("user_id", "user_id");
-        Response joinResponse1 = db.innerJoin(joinRequest1);
-        System.out.println(joinResponse1.toString());
-        
-        // Inner join with WHERE clause filter
-        System.out.println("\n6. Get usernames of users who uploaded scrolls with scroll_name='coolScroll':");
-        JoinRequest joinRequest2 = new JoinRequest("user.json", "scroll.json")
-            .on("user_id", "user_id")
-            .filters(new JSONObject().put("scroll_name", "coolScroll"));
-        Response joinResponse2 = db.innerJoin(joinRequest2);
-        System.out.println(joinResponse2.toString());
-        
-        // Inner join with field selection
-        System.out.println("\n7. Get only username field from users who uploaded any scroll:");
-        JoinRequest joinRequest3 = new JoinRequest("user.json", "scroll.json")
-            .on("user_id", "user_id")
-            .select(new JSONArray().put("username"));
-        Response joinResponse3 = db.innerJoin(joinRequest3);
-        System.out.println(joinResponse3.toString());
-        
-        // Inner join with both filters and field selection
-        System.out.println("\n8. Get username and email of users who uploaded 'coolScroll':");
-        JoinRequest joinRequest4 = new JoinRequest("user.json", "scroll.json")
-            .on("user_id", "user_id")
-            .filters(new JSONObject().put("scroll_name", "coolScroll"))
-            .select(new JSONArray().put("username").put("email"));
-        Response joinResponse4 = db.innerJoin(joinRequest4);
-        System.out.println(joinResponse4.toString());
-    }
 
 }
-
-/* 
-{
-    "root": {
-        "user": {
-            "uid1": {user attributes here},
-            "uid2": {user attributes here}, ...
-        },
-        "user_password": {
-            "uid1": encryptedPwd1,
-            "uid2": encryptedPwd2,...
-        },
-        "user_scrolls": {
-            e
-        }
-        ""
-    }
-}
-*/

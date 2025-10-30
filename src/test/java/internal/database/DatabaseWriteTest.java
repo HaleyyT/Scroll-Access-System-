@@ -154,25 +154,28 @@ public class DatabaseWriteTest {
     
     @Test
     @Order(6)
-    @DisplayName("Should fail when record ID already exists")
+    @DisplayName("Should update record when ID already exists (upsert behavior)")
     void testWriteDuplicateId() {
         // Arrange - First write
         Request request1 = new Request(Schema.USERS.tableName())
             .recordId("user1")
-            .data(new JSONObject().put("username", "john"));
-        db.write(request1);
+            .data(new JSONObject().put("username", "john").put("email", ""));
+        Response response1 = db.write(request1);
+        assertTrue(response1.isSuccess(), "Initial write should succeed");
         
-        // Attempt duplicate write
+        // Write again with same ID but different data (should update)
         Request request2 = new Request(Schema.USERS.tableName())
             .recordId("user1")
-            .data(new JSONObject().put("username", "jane"));
+            .data(new JSONObject().put("email", "jane@example.com"));
         
         // Act
         Response response = db.write(request2);
         
-        // Assert
-        assertFalse(response.isSuccess(), "Write should fail for duplicate ID");
-        assertTrue(response.getMessage().contains("already exists"));
+        // Assert - Should succeed and update the record
+        assertTrue(response.isSuccess(), "Write should succeed and update existing record (upsert)");
+        assertEquals("jane@example.com", response.getData().getString("email"));
+        assertEquals("john", response.getData().getString("username")); // Original field preserved
+        assertTrue(response.getMessage().contains("updated"));
     }
     
     @Test
@@ -233,19 +236,21 @@ public class DatabaseWriteTest {
     
     @Test
     @Order(9)
-    @DisplayName("Should fail to modify non-existent record")
+    @DisplayName("Should create record when modifying non-existent record (upsert behavior)")
     void testModifyNonExistentRecord() {
         // Arrange
         Request request = new Request(Schema.USERS.tableName())
-            .recordId("nonexistent")
+            .recordId("newuser123")
             .data(new JSONObject().put("email", "test@example.com"));
         
         // Act
         Response response = db.modify(request);
         
-        // Assert
-        assertFalse(response.isSuccess(), "Modify should fail for non-existent record");
-        assertTrue(response.getMessage().contains("does not exist"));
+        // Assert - Should succeed and create the record
+        assertTrue(response.isSuccess(), "Modify should succeed and create record if it doesn't exist (upsert)");
+        assertEquals("test@example.com", response.getData().getString("email"));
+        assertEquals("newuser123", response.getData().getString("id"));
+        assertTrue(response.getMessage().contains("created"));
     }
     
     @Test

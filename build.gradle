@@ -26,6 +26,15 @@ application {
 
 run {
     standardInput = System.in
+    jvmArgs = ['-Djava.awt.headless=true']
+}
+
+// Create a simpler run task that works better with interactive console
+tasks.register('runApp', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'App'
+    standardInput = System.in
+    systemProperty 'java.awt.headless', 'true'
 }
 
 test {
