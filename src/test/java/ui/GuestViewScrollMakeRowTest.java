@@ -2,6 +2,7 @@ package ui;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 
 import org.json.JSONObject;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -25,11 +26,12 @@ class GuestViewScrollMakeRowTest {
     void picks_primary_fields_when_present() throws Exception {
         JSONObject rec = new JSONObject()
                 .put("title", "Hello")
-                .put("ownerId", "U1")
+                .put("user_id", "U1")
                 .put("sizeBytes", 42)
                 .put("type", "text/plain");
         String[] row = callMakeRow("abc", rec);
 
+        System.out.println(Arrays.toString(row));
         assertArrayEquals(new String[]{"abc", "Hello", "U1", "42", "text/plain"}, row);
     }
 
@@ -68,7 +70,7 @@ class GuestViewScrollMakeRowTest {
     @Test
     void prefers_sizeBytes_over_size_when_both_present() throws Exception {
         JSONObject rec = new JSONObject()
-                .put("sizeBytes", 1000)
+                .put("size_bytes", 1000)
                 .put("size", 2);
         String[] row = callMakeRow("S", rec);
 

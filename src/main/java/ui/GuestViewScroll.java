@@ -106,10 +106,26 @@ public class GuestViewScroll {
 
     private static String[] makeRow(String id, JSONObject rec) {
         String title = optAny(rec, "title", "scroll_name", "name");
-        String owner = optAny(rec, "ownerId", "owner_id", "owner");
-        long size = rec.optLong("sizeBytes", rec.optLong("size", 0));
+        String owner = optAny(rec, "ownerId", "user_id", "owner");
+        //long size = rec.optLong("size_bytes", rec.optLong("size_bytes", 0));
         String type = optAny(rec, "type", "content_type", "mime");
-        return new String[] { id, title, owner, String.valueOf(size), type };
+        //return new String[] { id, title, owner, String.valueOf(size), type };
+        long sizeVal = 0;
+        if (rec.has("size_bytes")) {
+            sizeVal = rec.optLong("size_bytes", 0);
+        } else if (rec.has("sizeBytes")) {
+            sizeVal = rec.optLong("sizeBytes", 0);
+        } else if (rec.has("size")) {
+            sizeVal = rec.optLong("size", 0);
+        }
+
+        return new String[] {
+            id,                          
+            title,                       
+            owner,                      
+            String.valueOf(sizeVal),    
+            type                         
+        };
     }
 
     public static String optAny(JSONObject o, String... keys) {
