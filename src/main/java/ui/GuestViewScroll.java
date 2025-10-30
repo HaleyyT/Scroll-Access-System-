@@ -3,7 +3,6 @@ package ui;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Scanner;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -12,7 +11,6 @@ import internal.models.Database;
 import internal.models.Schema;
 import internal.query.Request;
 import internal.query.Response;
-import scroll.service.ScrollService;
 
 public class GuestViewScroll {
         public static void showAllScrolls() {
@@ -166,115 +164,117 @@ public class GuestViewScroll {
         for (String[] r : rows) System.out.printf(format, (Object[]) r);
     }
 
-    // Search for a scroll by its title, owner or by type 
-    public static void searchAndFilter() {
-    ScrollService svc = bootstrap.Bootstrap.scrollService();
-    Scanner sc  = new java.util.Scanner(System.in);
+    // HELPER 
+    // new helper for tests
+    static void searchAndFilter(scroll.service.ScrollService svc, java.util.Scanner sc) {
 
-    System.out.print("Enter search keyword (title/owner, blank for all): ");
-    String keyword = sc.nextLine().trim();
+        System.out.print("Enter search keyword (title/owner, blank for all): ");
+        String keyword = sc.nextLine().trim();
 
-    System.out.print("Filter by type (e.g. pdf, text/plain, application/pdf, blank for all): ");
-    String typeInput = sc.nextLine().trim();
+        System.out.print("Filter by type (e.g. pdf, text/plain, application/pdf, blank for all): ");
+        String typeInput = sc.nextLine().trim();
 
-    // Normalize simple inputs like "pdf" or "text" -> real MIME, also allow prefixes like "application/"
-    String mimeFilter = switch (typeInput.toLowerCase()) {
-        case ""     -> null;
-        case "pdf"  -> "application/pdf";
-        case "text" -> "text/plain";
-        default     -> typeInput; // accept exact or prefix (e.g., "application/")
-    };
+        String mimeFilter = switch (typeInput.toLowerCase()) {
+            case ""     -> null;
+            case "pdf"  -> "application/pdf";
+            case "text" -> "text/plain";
+            default     -> typeInput;
+        };
 
-    // Initial paging/sort state
-    int page = 0;
-    int size = 5;
-    java.util.Comparator<scroll.service.FileRow> sort = scroll.service.ScrollService.sortByTitle();
+        int page = 0;
+        int size = 5;
+        java.util.Comparator<scroll.service.FileRow> sort = scroll.service.ScrollService.sortByTitle();
 
-    System.out.println("\nCOMMANDS:");
-    System.out.println("Move to last or next page  -  n: next page|  p: previous page");
-    System.out.println("Sorting by <input>  -  s title|  s size  |  s type");
-    System.out.println("Set the pageszie to view up to <n> of scrolls  -  pagesize <n>");
-    System.out.println("Reset or quit  -  r: reset  |  q: quit");
-    System.out.println("Scroll preview  -  preview <scroll-ID>  |  preview #<line-number(current page)>");
-    while (true) {
-        // Ask the service for the current page
-        scroll.service.Page<scroll.service.FileRow> result = svc.list(
-            keyword.isBlank() ? null : keyword, // search across fields (title/owner/etc.)
-            null,                      
-            mimeFilter,                          // exact or prefix (null for no filter)
-            sort,                                // current sort
-            new scroll.service.PageRequest(page, size)
-        );
+        System.out.println("\nCOMMANDS:");
+        System.out.println("Move to last or next page  -  n: next page|  p: previous page");
+        System.out.println("Sorting by <input>  -  s title|  s size  |  s type");
+        System.out.println("Set the pageszie to view up to <n> of scrolls  -  pagesize <n>");
+        System.out.println("Reset or quit  -  r: reset  |  q: quit");
+        System.out.println("Scroll preview  -  preview <scroll-ID>  |  preview #<line-number(current page)>");
 
-        // Render the returned slice
-        var tc = new scroll.service.TableController(result.content());
-        tc.setPageSize(size);
-        ui.TableView.renderPage(tc);
+        while (true) {
+            scroll.service.Page<scroll.service.FileRow> result = svc.list(
+                keyword.isBlank() ? null : keyword,
+                null,
+                mimeFilter,
+                sort,
+                new scroll.service.PageRequest(page, size)
+            );
 
-        // Print true totals using Page<T> meta
-        System.out.printf("Showing %d–%d of %d (page %d of %d) [sort=%s, size=%d]%n",
-            result.content().isEmpty() ? 0 : page * size + 1,
-            page * size + result.content().size(),
-            result.totalElements(),
-            result.page() + 1,
-            Math.max(1, result.totalPages()),
-            (sort == scroll.service.ScrollService.sortBySize() ? "size"
-              : sort == scroll.service.ScrollService.sortByType() ? "type" : "title"),
-            size
-        );
+            var tc = new scroll.service.TableController(result.content());
+            tc.setPageSize(size);
+            ui.TableView.renderPage(tc);
 
-        // Prompt
-        System.out.print("> ");
-        String cmd = sc.nextLine().trim().toLowerCase();
-        if (cmd.equals("q")) break;
-        if (cmd.equals("n")) { page = Math.min(page + 1, Math.max(0, result.totalPages() - 1)); continue; }
-        if (cmd.equals("p")) { page = Math.max(page - 1, 0); continue; }
-        if (cmd.equals("r")) { page = 0; size = 5; sort = scroll.service.ScrollService.sortByTitle(); continue; }
-        if (cmd.startsWith("pagesize ")) {
-            try { size = Math.max(1, Integer.parseInt(cmd.substring(9).trim())); page = 0; }
-            catch (Exception ignored) {}
-            continue;
-        }
-        // preview by ID
-        if (cmd.startsWith("preview ")) {
-            String arg = cmd.substring("preview ".length()).trim();
-            String idToUse = null;
-        
-            if (arg.startsWith("#")) {
-                // preview by row number on the current page
+            System.out.printf(
+                "Showing %d–%d of %d (page %d of %d) [sort=%s, size=%d]%n",
+                result.content().isEmpty() ? 0 : page * size + 1,
+                page * size + result.content().size(),
+                result.totalElements(),
+                result.page() + 1,
+                Math.max(1, result.totalPages()),
+                (sort == scroll.service.ScrollService.sortBySize() ? "size"
+                : sort == scroll.service.ScrollService.sortByType() ? "type" : "title"),
+                size
+            );
+
+            System.out.print("> ");
+            String cmd = sc.nextLine().trim().toLowerCase();
+            if (cmd.equals("q")) break;
+            if (cmd.equals("n")) { page = Math.min(page + 1, Math.max(0, result.totalPages() - 1)); continue; }
+            if (cmd.equals("p")) { page = Math.max(page - 1, 0); continue; }
+            if (cmd.equals("r")) { page = 0; size = 5; sort = scroll.service.ScrollService.sortByTitle(); continue; }
+            if (cmd.startsWith("pagesize ")) {
                 try {
-                    int row = Integer.parseInt(arg.substring(1)) - 1; 
-                    var pageRows = result.content(); 
-                    if (row >= 0 && row < pageRows.size()) {
-                        idToUse = pageRows.get(row).id;  // FileRow.id (plain UUID string)
-                    } else {
-                        System.out.println("Row out of range.");
+                    size = Math.max(1, Integer.parseInt(cmd.substring(9).trim()));
+                    page = 0;
+                } catch (Exception ignored) {}
+                continue;
+            }
+
+            // preview logic we want to cover
+            if (cmd.startsWith("preview ")) {
+                String arg = cmd.substring("preview ".length()).trim();
+                String idToUse = null;
+
+                if (arg.startsWith("#")) {
+                    try {
+                        int row = Integer.parseInt(arg.substring(1)) - 1;
+                        var pageRows = result.content();
+                        if (row >= 0 && row < pageRows.size()) {
+                            idToUse = pageRows.get(row).id;
+                        } else {
+                            System.out.println("Row out of range.");
+                        }
+                    } catch (NumberFormatException e) {
+                        System.out.println("Usage: preview #<row>  (e.g., preview #1)");
                     }
-                } catch (NumberFormatException e) {
-                    System.out.println("Usage: preview #<row>  (e.g., preview #1)");
+                } else {
+                    idToUse = arg;
                 }
-            } else {
-                // preview by explicit ID
-                idToUse = arg;
-            }
-        
-            if (idToUse != null) {
-                try {
-                    var p = svc.preview(new scroll.model.ScrollId(idToUse), 16 * 1024);
-                    renderPreview(p);  // your pretty-printer
-                } catch (Exception ex) {
-                    System.out.println("Preview failed: " + ex.getMessage());
+
+                if (idToUse != null) {
+                    try {
+                        var p = svc.preview(new scroll.model.ScrollId(idToUse), 16 * 1024);
+                        renderPreview(p);
+                    } catch (Exception ex) {
+                        System.out.println("Preview failed: " + ex.getMessage());
+                    }
                 }
+                continue;
             }
-            continue;
+
+            if (cmd.equals("s title")) { sort = scroll.service.ScrollService.sortByTitle(); page = 0; continue; }
+            if (cmd.equals("s size"))  { sort = scroll.service.ScrollService.sortBySize();  page = 0; continue; }
+            if (cmd.equals("s type"))  { sort = scroll.service.ScrollService.sortByType();  page = 0; continue; }
+
+            System.out.println("Unknown command");
         }
-
-        if (cmd.equals("s title")) { sort = scroll.service.ScrollService.sortByTitle(); page = 0; continue; }
-        if (cmd.equals("s size"))  { sort = scroll.service.ScrollService.sortBySize();  page = 0; continue; }
-        if (cmd.equals("s type"))  { sort = scroll.service.ScrollService.sortByType();  page = 0; continue; }
-
-        System.out.println("Unknown command");
     }
+
+    public static void searchAndFilter() {
+        scroll.service.ScrollService svc = bootstrap.Bootstrap.scrollService();
+        java.util.Scanner sc  = new java.util.Scanner(System.in);
+        searchAndFilter(svc, sc);
     }
 
 
