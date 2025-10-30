@@ -33,48 +33,128 @@ public class JsonScrollRepository implements ScrollRepository {
     } catch (IOException e) { throw new UncheckedIOException(e); }
   }
 
+
+
   @Override
-  public synchronized ScrollId save(String title, String ownerId, String type, byte[] content) {
-    ScrollId id = new ScrollId(UUID.randomUUID().toString());
+public synchronized ScrollId save(String title, String ownerId, String type, byte[] content) {
+    // Step 0: sanity checks should already happen in ScrollService.upload()
+    // so we assume title, ownerId, type, content are valid.
+
+    // Try to find an existing scroll with SAME title and SAME owner
+    // from the DB. If found, UPDATE that one instead of creating new.
+    Request readReq = new Request(Schema.SCROLLS.tableName());
+    Response readResp = db.read(readReq);
+
+    JSONObject all = null;
+    if (readResp.isSuccess() && (readResp.getData() instanceof JSONObject obj)) {
+        all = obj;
+    } else {
+        all = new JSONObject();
+    }
+
+    String existingId = null;
+    JSONObject existingMeta = null;
+
+    for (String sid : all.keySet()) {
+        JSONObject rec = all.optJSONObject(sid);
+        if (rec == null) continue;
+
+        String recTitle   = rec.optString("title", "");
+        String recOwner   = rec.optString("user_id", "");
+        if (recTitle.equals(title) && recOwner.equals(ownerId)) {
+            existingId = sid;
+            existingMeta = rec;
+            break;
+        }
+    }
+
+    // We’ll write the file bytes to disk either way, so decide which ID/path to use.
+    final String scrollIdStr = (existingId != null) ? existingId : UUID.randomUUID().toString();
+    ScrollId scrollId = new ScrollId(scrollIdStr);
+
+    // pick extension from MIME type
     String ext = switch (type) {
-      case "text/plain" -> ".txt";
-      case "application/pdf" -> ".pdf";
-      default -> "";
+        case "text/plain"       -> ".txt";
+        case "application/pdf"  -> ".pdf";
+        default                 -> "";
     };
-    Path blob = uploads.resolve(id.value() + ext);
+    Path blob = uploads.resolve(scrollId.value() + ext);
 
     try {
-      // 1. Write bytes, then metadata points to an existing file.
-      Files.write(blob, content);
+        // Write/overwrite the binary file on disk
+        Files.write(blob, content);
 
-      // 2. Build metadata for this scroll row
-      JSONObject metadata = new JSONObject()
-          .put("title", title)
-          .put("user_id", ownerId)
-          .put("type", type)
-          .put("size_bytes", content.length)
-          .put("binary_path", root.relativize(blob).toString().replace('\\','/'))
-          .put("created_at", Instant.now().toString())
-          .put("upload_count", 1)
-          .put("download_count", 0);
+        // Build / update metadata
+        JSONObject newMeta = new JSONObject();
 
-      // 3. Insert into the database using the Database API
-      Request request = new Request(Schema.SCROLLS.tableName())
-          .recordId(id.value())
-          .data(metadata);
-      
-      Response response = db.write(request);
-      
-      if (!response.isSuccess()) {
-        // If database write fails, clean up the uploaded file
-        Files.deleteIfExists(blob);
-        throw new RuntimeException("Failed to save scroll metadata: " + response.getMessage());
-      }
+        long newUploadCount;
+        if (existingMeta != null) {
+            // If this scroll already exists for that (title, owner),
+            // bump upload_count and keep download_count.
+            long oldUploads   = existingMeta.optLong("upload_count", 1);
+            long oldDownloads = existingMeta.optLong("download_count", 0);
 
-      return id;
+            newUploadCount = oldUploads + 1;
 
-    } catch (IOException e) { throw new UncheckedIOException(e); }
-  }
+            newMeta
+                .put("title", title)
+                .put("user_id", ownerId)
+                .put("type", type)
+                .put("size_bytes", content.length)
+                .put("binary_path", root.relativize(blob).toString().replace('\\','/'))
+                // refresh created_at to "now" since it's a new version,
+                .put("created_at", Instant.now().toString())
+                .put("upload_count", newUploadCount)
+                .put("download_count", oldDownloads);
+        } else {
+            // brand new record
+            newUploadCount = 1;
+            newMeta
+                .put("title", title)
+                .put("user_id", ownerId)
+                .put("type", type)
+                .put("size_bytes", content.length)
+                .put("binary_path", root.relativize(blob).toString().replace('\\','/'))
+                .put("created_at", Instant.now().toString())
+                .put("upload_count", newUploadCount)
+                .put("download_count", 0);
+        }
+
+        if (existingMeta != null) {
+            // UPDATE path: already have an ID in DB, so call modify()
+            Request modifyReq = new Request(Schema.SCROLLS.tableName())
+                .recordId(scrollId.value())
+                .data(newMeta);
+            Response modifyResp = db.modify(modifyReq);
+
+            if (!modifyResp.isSuccess()) {
+                throw new RuntimeException("Failed to update existing scroll metadata: " +
+                    modifyResp.getMessage());
+            }
+        } else {
+            // INSERT path: create new row with that ID
+            Request createReq = new Request(Schema.SCROLLS.tableName())
+                .recordId(scrollId.value())
+                .data(newMeta);
+            Response createResp = db.write(createReq);
+
+            if (!createResp.isSuccess()) {
+                // If DB write fails, clean up the uploaded file
+                Files.deleteIfExists(blob);
+                throw new RuntimeException("Failed to save scroll metadata: " +
+                    createResp.getMessage());
+            }
+        }
+
+        return scrollId;
+
+    } catch (IOException e) {
+        throw new UncheckedIOException(e);
+    }
+}
+
+
+
 
   @Override
   public synchronized Optional<Scroll> findById(ScrollId id) {
