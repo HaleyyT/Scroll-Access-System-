@@ -211,8 +211,9 @@ public class PasswordRepositoryTest {
             JSONObject passwords = new JSONObject(new org.json.JSONTokener(reader));
             reader.close();
             
-            String hash1 = passwords.getString(user1);
-            String hash2 = passwords.getString(user2);
+            // Extract hash from the new object format
+            String hash1 = passwords.getJSONObject(user1).getString("hash");
+            String hash2 = passwords.getJSONObject(user2).getString("hash");
             
             assertNotEquals(hash1, hash2, "Same password for different users should produce different hashes");
         } catch (IOException e) {
@@ -292,7 +293,8 @@ public class PasswordRepositoryTest {
         JSONObject passwords = new JSONObject(new org.json.JSONTokener(reader));
         reader.close();
         
-        String hash = passwords.getString(userId);
+        // Extract hash from the new object format
+        String hash = passwords.getJSONObject(userId).getString("hash");
         
         assertNotNull(hash, "Hash should not be null");
         assertTrue(hash.matches("^[0-9a-f]+$"), "Hash should be a valid hexadecimal string");
