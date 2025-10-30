@@ -15,12 +15,6 @@ import internal.query.JoinRequest;
 import internal.query.Request;
 import internal.query.Response;
 
-/* PROPOSED DATABASE SCHEMA (increment 1)
- * user: {user_id: string primary key, username, email, phone_number, full_name, user_type} - let user_id = -1 for guest user
- * password: {user_id: primary key, hash: str (hash the password and unique user ID)}
- * user_scroll: {user_id primary key, scroll_id: string primary key, scroll_name, binary_path, upload_date, download_count, upload_count?}
- */
-
 public class Database implements DatabaseRequests {
     // private int table_count; // decide: know at compile time?
     public final String UPLOADS = "uploads";
@@ -778,13 +772,12 @@ public class Database implements DatabaseRequests {
             return new Response(false, "Record ID is required for delete operation");
         }
         
-        // Validate table exists in schema
+        // validate table exists in schema
         Schema schema = getSchemaFromFName(tableName);
         if (schema == null) {
             return new Response(false, "Table '" + tableName + "' does not exist in schema");
         }
         
-        // Read the table file
         File tableFile = new File(this.databaseRoot, schema.tableName());
         JSONObject tableData = readTableFile(tableFile);
         
@@ -792,20 +785,20 @@ public class Database implements DatabaseRequests {
             return new Response(false, "Error reading table file: " + schema.tableName());
         }
         
-        // Check if record exists
+        // check if record exists
         if (!tableData.has(recordId)) {
             return new Response(false, "Record with ID '" + recordId + "' does not exist");
         }
         
-        // Perform cascading deletes if deleting a user
+        // perform cascading deletes if deleting a user
         if (schema == Schema.USERS) {
             cascadeDeleteUser(recordId);
         }
         
-        // Remove the record
+        // Rremove the record
         tableData.remove(recordId);
         
-        // Write back to file
+        // write back to file
         if (!writeTableFile(tableFile, tableData)) {
             return new Response(false, "Error writing to table file: " + schema.tableName());
         }
