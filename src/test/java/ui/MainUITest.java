@@ -82,7 +82,7 @@ public class MainUITest {
     @Order(1)
     @DisplayName("Should display user name and type in header")
     void testDisplayHeader() {
-        String input = "2\n";  // Logout
+        String input = "3\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -108,7 +108,9 @@ public class MainUITest {
             "admin"
         );
         
-        String input = "2\n";  // Logout
+        String input = "4\n" +  // Admin Panel option
+                      "6\n" +   // Back from admin panel
+                      "3\n";    // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -125,7 +127,7 @@ public class MainUITest {
     @Order(3)
     @DisplayName("Should display main menu options")
     void testDisplayMenu() {
-        String input = "2\n";  // Logout
+        String input = "3\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -134,6 +136,7 @@ public class MainUITest {
         String output = outputStream.toString();
         assertTrue(output.contains("Main Menu"));
         assertTrue(output.contains("View Profile"));
+        assertTrue(output.contains("Edit Profile"));
         assertTrue(output.contains("Logout"));
     }
     
@@ -143,7 +146,7 @@ public class MainUITest {
     void testInvalidMenuChoice() {
         String input = "invalid\n" +      // Invalid input
                       "5\n" +             // Out of range
-                      "2\n";              // Valid logout
+                      "3\n";              // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -160,7 +163,7 @@ public class MainUITest {
     void testMenuChoiceMinBoundary() {
         String input = "1\n" +              // View Profile (min valid)
                       "\n" +               // Press enter to continue
-                      "2\n";               // Logout
+                      "3\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -175,7 +178,7 @@ public class MainUITest {
     @Order(6)
     @DisplayName("Should handle menu choice at maximum boundary")
     void testMenuChoiceMaxBoundary() {
-        String input = "2\n";               // Logout (max valid)
+        String input = "3\n";               // Logout (max valid for regular user)
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -194,7 +197,7 @@ public class MainUITest {
     void testViewProfile() {
         String input = "1\n" +              // View Profile
                       "\n" +               // Press enter to continue
-                      "2\n";               // Logout
+                      "3\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -226,7 +229,7 @@ public class MainUITest {
         
         String input = "1\n" +              // View Profile
                       "\n" +               // Press enter
-                      "2\n";               // Logout
+                      "3\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -248,7 +251,7 @@ public class MainUITest {
     void testReturnToMenuAfterProfile() {
         String input = "1\n" +              // View Profile
                       "\n" +               // Press enter to continue
-                      "2\n";               // Logout
+                      "3\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -266,7 +269,7 @@ public class MainUITest {
     @Order(10)
     @DisplayName("Should handle logout correctly")
     void testLogout() {
-        String input = "2\n";               // Logout
+        String input = "3\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -322,7 +325,7 @@ public class MainUITest {
                       "\n" +               // Continue
                       "1\n" +              // View Profile again
                       "\n" +               // Continue
-                      "2\n";               // Logout
+                      "3\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -342,7 +345,7 @@ public class MainUITest {
         String input = "1\n\n" +            // View Profile + Continue
                       "1\n\n" +            // View Profile + Continue
                       "1\n\n" +            // View Profile + Continue
-                      "2\n";               // Logout
+                      "3\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -1072,6 +1075,336 @@ public class MainUITest {
     
     // ==================== Helper Methods ====================
     
+    // ==================== Edit Profile Tests ====================
+    
+    @Test
+    @Order(46)
+    @DisplayName("Should successfully edit all profile fields")
+    void testEditProfileAllFields() {
+        // Register user first
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +           // Choose Edit Profile
+                      "New Test User\n" + // New full name
+                      "newemail@test.com\n" + // New email
+                      "0487654321\n" +   // New phone
+                      "yes\n" +          // Confirm changes
+                      "\n" +             // Press enter to continue
+                      "3\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit Profile"));
+        assertTrue(output.contains("Profile updated successfully"));
+        assertTrue(output.contains("Your changes are now active"));
+    }
+    
+    @Test
+    @Order(47)
+    @DisplayName("Should keep current values when pressing Enter")
+    void testEditProfileKeepCurrentValues() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +    // Choose Edit Profile
+                      "\n" +      // Keep current full name
+                      "\n" +      // Keep current email
+                      "\n" +      // Keep current phone
+                      "3\n";      // Logout (no changes made)
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit Profile"));
+        assertTrue(output.contains("No changes made to profile"));
+    }
+    
+    @Test
+    @Order(48)
+    @DisplayName("Should validate email format during edit")
+    void testEditProfileInvalidEmailValidation() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +              // Choose Edit Profile
+                      "\n" +                // Keep full name
+                      "invalid-email\n" +   // Invalid email
+                      "valid@test.com\n" +  // Valid email
+                      "\n" +                // Keep phone
+                      "yes\n" +             // Confirm
+                      "\n" +                // Press enter
+                      "3\n";                // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit Profile"));
+        assertTrue(output.contains("Invalid email format"));
+        assertTrue(output.contains("Profile updated successfully"));
+    }
+    
+    @Test
+    @Order(49)
+    @DisplayName("Should validate phone number format during edit")
+    void testEditProfileInvalidPhoneValidation() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +              // Choose Edit Profile
+                      "\n" +                // Keep full name
+                      "\n" +                // Keep email
+                      "123\n" +             // Invalid phone
+                      "0498765432\n" +      // Valid phone
+                      "yes\n" +             // Confirm
+                      "\n" +                // Press enter
+                      "3\n";                // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit Profile"));
+        assertTrue(output.contains("Invalid Australian phone number"));
+        assertTrue(output.contains("Profile updated successfully"));
+    }
+    
+    @Test
+    @Order(50)
+    @DisplayName("Should cancel profile edit when user declines confirmation")
+    void testEditProfileCancelChanges() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +           // Choose Edit Profile
+                      "Updated Name\n" + // New full name
+                      "\n" +             // Keep email
+                      "\n" +             // Keep phone
+                      "no\n" +           // Don't confirm changes
+                      "\n" +             // Press enter
+                      "3\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit Profile"));
+        assertTrue(output.contains("Profile update cancelled"));
+    }
+    
+    @Test
+    @Order(51)
+    @DisplayName("Should display current profile values in edit screen")
+    void testEditProfileDisplaysCurrentValues() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +    // Choose Edit Profile
+                      "\n" +      // Keep all
+                      "\n" +
+                      "\n" +
+                      "3\n";      // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Current Information"));
+        assertTrue(output.contains("Test User"));
+        assertTrue(output.contains("test@example.com"));
+        assertTrue(output.contains("0412345678"));
+        assertTrue(output.contains("Username and User ID cannot be changed"));
+    }
+    
+    @Test
+    @Order(52)
+    @DisplayName("Should update currentUser object after successful edit")
+    void testEditProfileUpdatesCurrentUser() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +                    // Choose Edit Profile
+                      "Changed Name\n" +          // New full name
+                      "changed@test.com\n" +      // New email
+                      "0411111111\n" +            // New phone
+                      "yes\n" +                   // Confirm
+                      "\n" +                      // Press enter
+                      "1\n" +                     // View Profile
+                      "\n" +                      // Press enter
+                      "3\n";                      // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Profile updated successfully"));
+        // Check that viewing profile shows new values
+        int profileStart = output.indexOf("User Profile");
+        int profileEnd = output.lastIndexOf("Press Enter to continue");
+        String profileSection = output.substring(profileStart, profileEnd);
+        assertTrue(profileSection.contains("Changed Name"));
+        assertTrue(profileSection.contains("changed@test.com"));
+        assertTrue(profileSection.contains("0411111111"));
+    }
+    
+    @Test
+    @Order(53)
+    @DisplayName("Should accept various valid email formats")
+    void testEditProfileValidEmailFormats() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +                      // Choose Edit Profile
+                      "\n" +                        // Keep full name
+                      "test.user+tag@example.co.uk\n" + // Valid complex email
+                      "\n" +                        // Keep phone
+                      "yes\n" +                     // Confirm
+                      "\n" +                        // Press enter
+                      "3\n";                        // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Profile updated successfully"));
+    }
+    
+    @Test
+    @Order(54)
+    @DisplayName("Should accept various valid Australian phone formats")
+    void testEditProfileValidPhoneFormats() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +           // Choose Edit Profile
+                      "\n" +             // Keep full name
+                      "\n" +             // Keep email
+                      "+61412345678\n" + // Valid phone with country code
+                      "yes\n" +          // Confirm
+                      "\n" +             // Press enter
+                      "3\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Profile updated successfully"));
+    }
+    
+    @Test
+    @Order(55)
+    @DisplayName("Should handle edit profile with special characters in name")
+    void testEditProfileSpecialCharactersInName() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +              // Choose Edit Profile
+                      "O'Brien-Smith\n" +   // Name with special chars
+                      "\n" +                // Keep email
+                      "\n" +                // Keep phone
+                      "yes\n" +             // Confirm
+                      "\n" +                // Press enter
+                      "3\n";                // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Profile updated successfully"));
+    }
+    
+    @Test
+    @Order(56)
+    @DisplayName("Should show confirmation prompt with all changes")
+    void testEditProfileShowsConfirmation() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +              // Choose Edit Profile
+                      "New Name\n" +        // New full name
+                      "new@test.com\n" +    // New email
+                      "0422222222\n" +      // New phone
+                      "yes\n" +             // Confirm
+                      "\n" +                // Press enter
+                      "3\n";                // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Confirm Changes"));
+        assertTrue(output.contains("New Name"));
+        assertTrue(output.contains("new@test.com"));
+        assertTrue(output.contains("0422222222"));
+        assertTrue(output.contains("Save changes?"));
+    }
+    
+    @Test
+    @Order(57)
+    @DisplayName("Should handle landline phone numbers")
+    void testEditProfileWithLandlineNumber() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +           // Choose Edit Profile
+                      "\n" +             // Keep full name
+                      "\n" +             // Keep email
+                      "0298765432\n" +   // Sydney landline
+                      "yes\n" +          // Confirm
+                      "\n" +             // Press enter
+                      "3\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Profile updated successfully"));
+    }
+    
+    @Test
+    @Order(58)
+    @DisplayName("Should preserve username and user ID during edit")
+    void testEditProfilePreservesUsernameAndId() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        userRepo.saveUser(testUser);
+        
+        String input = "2\n" +              // Choose Edit Profile
+                      "Different Name\n" +  // Change name
+                      "diff@test.com\n" +   // Change email
+                      "0433333333\n" +      // Change phone
+                      "yes\n" +             // Confirm
+                      "\n" +                // Press enter
+                      "1\n" +               // View profile
+                      "\n" +                // Press enter
+                      "3\n";                // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        // Check that username and ID are unchanged in profile view
+        assertTrue(output.contains("testuser"));
+        assertTrue(output.contains("testid123"));
+        assertTrue(output.contains("Different Name"));
+    }
+
     private void deleteDirectory(File directory) {
         if (directory.exists()) {
             File[] files = directory.listFiles();
@@ -1087,7 +1420,7 @@ public class MainUITest {
             directory.delete();
         }
     }
-    
+
     private int countOccurrences(String text, String substring) {
         int count = 0;
         int index = 0;
