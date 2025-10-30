@@ -15,12 +15,6 @@ import internal.query.JoinRequest;
 import internal.query.Request;
 import internal.query.Response;
 
-/* PROPOSED DATABASE SCHEMA (increment 1)
- * user: {user_id: string primary key, username, email, phone_number, full_name, user_type} - let user_id = -1 for guest user
- * password: {user_id: primary key, hash: str (hash the password and unique user ID)}
- * user_scroll: {user_id primary key, scroll_id: string primary key, scroll_name, binary_path, upload_date, download_count, upload_count?}
- */
-
 public class Database implements DatabaseRequests {
     // private int table_count; // decide: know at compile time?
     public final String UPLOADS = "uploads";
@@ -741,6 +735,7 @@ public class Database implements DatabaseRequests {
      *   <li>Validates that the table exists and the record is present</li>
      *   <li>Removes the record from the table</li>
      *   <li>Persists the updated table JSON back to disk</li>
+     *   <li><b>Cascading Delete:</b> When deleting a user, automatically deletes related passwords and scrolls</li>
      * </ul>
      *
      * <p>Example:</p>
@@ -777,13 +772,12 @@ public class Database implements DatabaseRequests {
             return new Response(false, "Record ID is required for delete operation");
         }
         
-        // Validate table exists in schema
+        // validate table exists in schema
         Schema schema = getSchemaFromFName(tableName);
         if (schema == null) {
             return new Response(false, "Table '" + tableName + "' does not exist in schema");
         }
         
-        // Read the table file
         File tableFile = new File(this.databaseRoot, schema.tableName());
         JSONObject tableData = readTableFile(tableFile);
         
@@ -791,20 +785,62 @@ public class Database implements DatabaseRequests {
             return new Response(false, "Error reading table file: " + schema.tableName());
         }
         
-        // Check if record exists
+        // check if record exists
         if (!tableData.has(recordId)) {
             return new Response(false, "Record with ID '" + recordId + "' does not exist");
         }
         
-        // Remove the record
+        // perform cascading deletes if deleting a user
+        if (schema == Schema.USERS) {
+            cascadeDeleteUser(recordId);
+        }
+        
+        // Rremove the record
         tableData.remove(recordId);
         
-        // Write back to file
+        // write back to file
         if (!writeTableFile(tableFile, tableData)) {
             return new Response(false, "Error writing to table file: " + schema.tableName());
         }
         
         return new Response(true, "Record with ID '" + recordId + "' deleted successfully");
+    }
+    
+    /**
+     * Performs cascading delete when a user is deleted.
+     * Deletes all related records in passwords and scrolls tables.
+     * 
+     * @param userId The user ID being deleted
+     */
+    private void cascadeDeleteUser(String userId) {
+        // Delete from passwords table
+        File passwordFile = new File(this.databaseRoot, Schema.PASSWORDS.tableName());
+        JSONObject passwordData = readTableFile(passwordFile);
+        if (passwordData != null && passwordData.has(userId)) {
+            passwordData.remove(userId);
+            writeTableFile(passwordFile, passwordData);
+        }
+        
+        // Delete from scrolls table (all scrolls with this user_id)
+        File scrollFile = new File(this.databaseRoot, Schema.SCROLLS.tableName());
+        JSONObject scrollData = readTableFile(scrollFile);
+        if (scrollData != null) {
+            // Find and remove all scrolls belonging to this user
+            JSONArray keysToRemove = new JSONArray();
+            for (String scrollId : scrollData.keySet()) {
+                JSONObject scroll = scrollData.getJSONObject(scrollId);
+                if (scroll.has("user_id") && scroll.getString("user_id").equals(userId)) {
+                    keysToRemove.put(scrollId);
+                }
+            }
+            
+            // Remove the identified scrolls
+            for (int i = 0; i < keysToRemove.length(); i++) {
+                scrollData.remove(keysToRemove.getString(i));
+            }
+            
+            writeTableFile(scrollFile, scrollData);
+        }
     }
     
     /**
