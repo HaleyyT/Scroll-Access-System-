@@ -20,7 +20,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import internal.models.Database;
 import internal.models.Schema;
 import internal.models.schemas.User;
-import UI.AuthUI;
+import ui.AuthUI;
 
 import org.junit.jupiter.api.*;
 

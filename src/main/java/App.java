@@ -20,7 +20,7 @@ public class App {
         // Start the authentication UI
         //ui.AuthUI authUI = new ui.AuthUI();
         //authUI.start();
-        UI.AuthUI authUI = new UI.AuthUI();
+        ui.AuthUI authUI = new ui.AuthUI();
         authUI.start();
         
         // build service (initialises JSON DB and repo)
