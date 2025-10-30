@@ -3,6 +3,8 @@ package ui;
 import internal.models.Database;
 import internal.models.Schema;
 import internal.models.schemas.User;
+import scroll.service.ScrollService;
+import scroll.model.ScrollId;
 import ui.AuthUI;
 import ui.MainUI;
 
@@ -672,23 +674,400 @@ public class MainUITest {
 
     @Test
     @Order(30)
-    @DisplayName("Admin panel should show scroll stats")
-    void testAdminScrollStats() {
-        // create a scroll via service
-        bootstrap.Bootstrap.scrollService().upload("Doc1", "u1", "text/plain", "hi".getBytes());
-        bootstrap.Bootstrap.scrollService().upload("PDF", "u2", "application/pdf", "xx".getBytes());
-
+    @DisplayName("Admin panel should show scroll stats with empty database")
+    void testAdminScrollStatsEmpty() {
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
-        // 3(Admin) -> 4(Stats) -> 6 -> 2
-        String input = "3\n4\n6\n2\n";
+        // 3(Admin) -> 4(Stats) -> Enter -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\n\n6\n2\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
         mainUI.display();
 
         String out = outputStream.toString();
-        assertTrue(out.contains("Scroll stats"));
-        assertTrue(out.contains("Doc1") || out.contains("PDF"));
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("No scrolls found") || out.contains("no scrolls"), "Should indicate no scrolls");
+    }
+    
+    @Test
+    @Order(31)
+    @DisplayName("Admin panel should display single scroll with stats")
+    void testAdminScrollStatsSingleScroll() {
+        // Create a single scroll
+        bootstrap.Bootstrap.scrollService().upload("Test Document", "user1", "text/plain", "Sample content".getBytes());
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\n\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("Test Document"), "Should display scroll title");
+        assertTrue(out.contains("user1"), "Should display owner");
+        assertTrue(out.contains("Downloads"), "Should have Downloads column");
+        assertTrue(out.contains("Uploads"), "Should have Uploads column");
+        assertTrue(out.contains("Total Downloads:"), "Should show total downloads");
+        assertTrue(out.contains("Total Uploads:"), "Should show total uploads");
+    }
+    
+    @Test
+    @Order(32)
+    @DisplayName("Admin panel should handle multiple scrolls with pagination")
+    void testAdminScrollStatsMultipleScrollsWithPagination() {
+        // Create 12 scrolls (more than page size of 10)
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        for (int i = 1; i <= 12; i++) {
+            svc.upload("Document " + i, "user" + (i % 3), "text/plain", ("Content " + i).getBytes());
+        }
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> blank filter -> n(next) -> p(prev) -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\n\nn\np\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("Document"), "Should display scroll titles");
+        assertTrue(out.contains("page"), "Should show page information");
+        assertTrue(out.contains("Showing"), "Should show pagination info");
+    }
+    
+    @Test
+    @Order(33)
+    @DisplayName("Admin panel should filter scrolls by search keyword")
+    void testAdminScrollStatsSearchKeyword() {
+        // Create diverse scrolls
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        svc.upload("Java Programming Guide", "alice", "text/plain", "Java content".getBytes());
+        svc.upload("Python Tutorial", "bob", "text/plain", "Python content".getBytes());
+        svc.upload("Java Advanced Topics", "charlie", "application/pdf", "Advanced Java".getBytes());
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> "java" search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\njava\n\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("Java"), "Should display Java-related scrolls");
+        // Should not show Python (filtered out)
+        int javaCount = countOccurrences(out.toLowerCase(), "java");
+        int pythonCount = countOccurrences(out.toLowerCase(), "python");
+        assertTrue(javaCount > pythonCount, "Should show more Java references than Python");
+    }
+    
+    @Test
+    @Order(34)
+    @DisplayName("Admin panel should filter scrolls by owner keyword")
+    void testAdminScrollStatsSearchByOwner() {
+        // Create scrolls with different owners
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        svc.upload("Doc1", "alice", "text/plain", "Content 1".getBytes());
+        svc.upload("Doc2", "bob", "text/plain", "Content 2".getBytes());
+        svc.upload("Doc3", "alice", "application/pdf", "Content 3".getBytes());
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> "alice" search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\nalice\n\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("alice"), "Should display alice's scrolls");
+        int aliceCount = countOccurrences(out.toLowerCase(), "alice");
+        int bobCount = countOccurrences(out.toLowerCase(), "bob");
+        assertTrue(aliceCount > bobCount, "Should show more alice references than bob");
+    }
+    
+    @Test
+    @Order(35)
+    @DisplayName("Admin panel should filter scrolls by PDF type")
+    void testAdminScrollStatsFilterByPDF() {
+        // Create mixed type scrolls
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        svc.upload("Text Doc 1", "user1", "text/plain", "Text content".getBytes());
+        svc.upload("PDF Doc 1", "user2", "application/pdf", "PDF content".getBytes());
+        svc.upload("PDF Doc 2", "user3", "application/pdf", "PDF content 2".getBytes());
+        svc.upload("Text Doc 2", "user4", "text/plain", "Text content 2".getBytes());
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> "pdf" filter -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\npdf\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("application/pdf") || out.contains("PDF"), "Should display PDF type");
+        assertTrue(out.contains("PDF Doc"), "Should display PDF documents");
+    }
+    
+    @Test
+    @Order(36)
+    @DisplayName("Admin panel should filter scrolls by text type")
+    void testAdminScrollStatsFilterByText() {
+        // Create mixed type scrolls
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        svc.upload("Text Doc 1", "user1", "text/plain", "Text content".getBytes());
+        svc.upload("PDF Doc 1", "user2", "application/pdf", "PDF content".getBytes());
+        svc.upload("Text Doc 2", "user3", "text/plain", "Text content 2".getBytes());
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> "text" filter -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\ntext\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("text/plain") || out.contains("Text"), "Should display text type");
+        assertTrue(out.contains("Text Doc"), "Should display text documents");
+    }
+    
+    @Test
+    @Order(37)
+    @DisplayName("Admin panel should handle combined search and filter")
+    void testAdminScrollStatsCombinedSearchAndFilter() {
+        // Create diverse scrolls
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        svc.upload("Java Guide", "alice", "text/plain", "Java text content".getBytes());
+        svc.upload("Java Manual", "bob", "application/pdf", "Java PDF content".getBytes());
+        svc.upload("Python Guide", "alice", "text/plain", "Python text content".getBytes());
+        svc.upload("Ruby Guide", "charlie", "application/pdf", "Ruby PDF content".getBytes());
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> "java" search -> "pdf" filter -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\njava\npdf\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("Java Manual"), "Should display Java PDF document");
+        assertFalse(out.contains("Python Guide"), "Should not display Python text document");
+    }
+    
+    @Test
+    @Order(38)
+    @DisplayName("Admin panel should show download and upload counts")
+    void testAdminScrollStatsShowCounts() {
+        // Create scroll and download it to increment counter
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        ScrollId id = svc.upload("Popular Document", "user1", "text/plain", "Popular content".getBytes());
+        
+        // Download the scroll multiple times to increment download count
+        svc.download(id);
+        svc.download(id);
+        svc.download(id);
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\n\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("Popular Document"), "Should display scroll title");
+        assertTrue(out.contains("Downloads"), "Should have Downloads column");
+        assertTrue(out.contains("Uploads"), "Should have Uploads column");
+        assertTrue(out.contains("Total Downloads:"), "Should show total downloads");
+        assertTrue(out.contains("Total Uploads:"), "Should show total uploads");
+        // Check that download count is greater than 0
+        assertTrue(out.contains("3") || out.contains("download"), "Should show download count");
+    }
+    
+    @Test
+    @Order(39)
+    @DisplayName("Admin panel should handle navigation commands")
+    void testAdminScrollStatsNavigationCommands() {
+        // Create 15 scrolls to have multiple pages
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        for (int i = 1; i <= 15; i++) {
+            svc.upload("Doc " + i, "user" + i, "text/plain", ("Content " + i).getBytes());
+        }
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> blank filter -> n(next) -> n(next) -> p(prev) -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\n\nn\nn\np\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("page"), "Should show page information");
+        assertTrue(out.contains("n (next page)") || out.contains("n: next"), "Should show navigation commands");
+    }
+    
+    @Test
+    @Order(40)
+    @DisplayName("Admin panel should handle edge case - next page at last page")
+    void testAdminScrollStatsNextAtLastPage() {
+        // Create 5 scrolls (less than one full page)
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        for (int i = 1; i <= 5; i++) {
+            svc.upload("Doc " + i, "user" + i, "text/plain", ("Content " + i).getBytes());
+        }
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> blank filter -> n(next - should show already on last page) -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\n\nn\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("Already on last page") || out.contains("last page"), "Should indicate already on last page");
+    }
+    
+    @Test
+    @Order(41)
+    @DisplayName("Admin panel should handle edge case - previous page at first page")
+    void testAdminScrollStatsPrevAtFirstPage() {
+        // Create 15 scrolls
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        for (int i = 1; i <= 15; i++) {
+            svc.upload("Doc " + i, "user" + i, "text/plain", ("Content " + i).getBytes());
+        }
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> blank filter -> p(prev - should show already on first page) -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\n\np\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("Already on first page") || out.contains("first page"), "Should indicate already on first page");
+    }
+    
+    @Test
+    @Order(42)
+    @DisplayName("Admin panel should handle unknown command in scroll stats")
+    void testAdminScrollStatsUnknownCommand() {
+        // Create a few scrolls
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        svc.upload("Doc 1", "user1", "text/plain", "Content 1".getBytes());
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> blank filter -> x(invalid command) -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\n\nx\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("Unknown command"), "Should show unknown command message");
+    }
+    
+    @Test
+    @Order(43)
+    @DisplayName("Admin panel should handle no matching scrolls for filters")
+    void testAdminScrollStatsNoMatchingScrolls() {
+        // Create only text scrolls
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        svc.upload("Text Doc 1", "user1", "text/plain", "Text content".getBytes());
+        svc.upload("Text Doc 2", "user2", "text/plain", "Text content 2".getBytes());
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> "nonexistent" search -> blank filter -> Enter -> 6(Back) -> 2(Logout)
+        String input = "3\n4\nnonexistent\n\n\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("No scrolls match") || out.contains("no scrolls"), "Should indicate no matching scrolls");
+    }
+    
+    @Test
+    @Order(44)
+    @DisplayName("Admin panel should display scroll stats table with proper formatting")
+    void testAdminScrollStatsTableFormatting() {
+        // Create scrolls with varied data
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        svc.upload("Short", "u1", "text/plain", "x".getBytes());
+        svc.upload("Very Long Title That Should Be Truncated", "longusername", "application/pdf", "y".getBytes());
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\n\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("ID"), "Should have ID column header");
+        assertTrue(out.contains("Title"), "Should have Title column header");
+        assertTrue(out.contains("Owner"), "Should have Owner column header");
+        assertTrue(out.contains("Type"), "Should have Type column header");
+        assertTrue(out.contains("Downloads"), "Should have Downloads column header");
+        assertTrue(out.contains("Uploads"), "Should have Uploads column header");
+        assertTrue(out.contains("===") || out.contains("---"), "Should have table borders");
+    }
+    
+    @Test
+    @Order(45)
+    @DisplayName("Admin panel should calculate total downloads and uploads correctly")
+    void testAdminScrollStatsTotalCalculations() {
+        // Create scrolls and download some
+        ScrollService svc = bootstrap.Bootstrap.scrollService();
+        ScrollId id1 = svc.upload("Doc 1", "user1", "text/plain", "Content 1".getBytes());
+        ScrollId id2 = svc.upload("Doc 2", "user2", "application/pdf", "Content 2".getBytes());
+        
+        // Download to increment counters
+        svc.download(id1);
+        svc.download(id1);
+        svc.download(id2);
+
+        User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
+        // 3(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
+        String input = "3\n4\n\n\nq\n6\n2\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+
+        MainUI mainUI = new MainUI(adminUser, mockAuthUI);
+        mainUI.display();
+
+        String out = outputStream.toString();
+        assertTrue(out.contains("Scroll Statistics"), "Should show scroll statistics title");
+        assertTrue(out.contains("Total Downloads:"), "Should show total downloads label");
+        assertTrue(out.contains("Total Uploads:"), "Should show total uploads label");
+        // Should show downloads (2 + 1 = 3) and uploads (2)
+        assertTrue(out.contains("Total Downloads: 3"), "Should show correct total downloads");
+        assertTrue(out.contains("Total Uploads: 2"), "Should show correct total uploads");
     }
     
     // ==================== Helper Methods ====================

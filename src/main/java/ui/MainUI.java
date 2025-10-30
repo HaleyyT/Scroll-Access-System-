@@ -9,6 +9,8 @@ import org.json.JSONTokener;
 
 import internal.models.schemas.User;
 import internal.models.Schema;
+import internal.query.Request;
+import internal.query.Response;
 import auth.repository.UserRepository;
 import auth.repository.PasswordRepository;
 
@@ -223,35 +225,151 @@ public class MainUI {
     }
 
     private void adminViewScrollStats() {
-        // Read scroll.json and summarise upload/download counts per scroll
-        File table = new File(Schema.DATABASE.tableName(), Schema.SCROLLS.tableName());
-        try {
-            if (!table.exists() || table.length() == 0) {
-                System.out.println("No scroll data available.");
-                return;
-            }
-            FileReader r = new FileReader(table);
-            JSONObject all = new JSONObject(new JSONTokener(r));
-            r.close();
-            if (all.isEmpty()) {
-                System.out.println("No scroll data available.");
-                return;
-            }
-            System.out.println("\nScroll stats:");
-            for (String sid : all.keySet()) {
-                JSONObject m = all.getJSONObject(sid);
-                String title = m.optString("title", sid);
-                String owner = m.optString("owner_id", "");
-                long uploads = m.optLong("upload_count", 0);
-                long downloads = m.optLong("download_count", 0);
-                long size = m.optLong("size_bytes", 0);
-                String type = m.optString("type", "");
-                System.out.printf("- %s | owner=%s | type=%s | size=%d | uploads=%d | downloads=%d%n",
-                    title, owner, type, size, uploads, downloads);
-            }
-        } catch (IOException e) {
-            System.out.println("Failed to read scroll stats: " + e.getMessage());
+        System.out.println("\n========== Scroll Statistics ==========");
+        
+        // Read scroll data directly from database
+        Request req = new Request(Schema.SCROLLS.tableName());
+        Response resp = internal.models.Database.getInstance().read(req);
+        
+        if (!resp.isSuccess() || !(resp.getData() instanceof JSONObject)) {
+            System.out.println("No scrolls found in the system.");
+            System.out.print("\nPress Enter to continue...");
+            scanner.nextLine();
+            return;
         }
+        
+        JSONObject scrolls = (JSONObject) resp.getData();
+        if (scrolls.isEmpty()) {
+            System.out.println("No scrolls found in the system.");
+            System.out.print("\nPress Enter to continue...");
+            scanner.nextLine();
+            return;
+        }
+        
+        // Interactive filtering and pagination
+        System.out.print("Enter search keyword (title/owner, blank for all): ");
+        String keyword = scanner.nextLine().trim().toLowerCase();
+        
+        System.out.print("Filter by type (pdf/text, blank for all): ");
+        String typeFilter = scanner.nextLine().trim().toLowerCase();
+        String mimeFilter = switch (typeFilter) {
+            case "pdf" -> "application/pdf";
+            case "text" -> "text/plain";
+            default -> null;
+        };
+        
+        // Collect all scroll entries
+        java.util.List<JSONObject> allScrolls = new java.util.ArrayList<>();
+        for (String id : scrolls.keySet()) {
+            JSONObject scroll = scrolls.getJSONObject(id);
+            scroll.put("id", id); // Add ID to the object for display
+            
+            // Apply filters
+            boolean matches = true;
+            
+            // Keyword filter
+            if (!keyword.isEmpty()) {
+                String title = scroll.optString("title", "").toLowerCase();
+                String owner = scroll.optString("user_id", "").toLowerCase();
+                if (!title.contains(keyword) && !owner.contains(keyword) && !id.toLowerCase().contains(keyword)) {
+                    matches = false;
+                }
+            }
+            
+            // MIME type filter
+            if (mimeFilter != null) {
+                String scrollType = scroll.optString("type", "");
+                if (!scrollType.equals(mimeFilter)) {
+                    matches = false;
+                }
+            }
+            
+            if (matches) {
+                allScrolls.add(scroll);
+            }
+        }
+        
+        if (allScrolls.isEmpty()) {
+            System.out.println("\nNo scrolls match your filters.");
+            System.out.print("\nPress Enter to continue...");
+            scanner.nextLine();
+            return;
+        }
+        
+        // Pagination
+        int pageSize = 10;
+        int currentPage = 0;
+        int totalPages = (int) Math.ceil((double) allScrolls.size() / pageSize);
+        
+        System.out.println("\nCOMMANDS: n (next page) | p (previous page) | q (quit)");
+        
+        boolean viewing = true;
+        while (viewing) {
+            // Display current page
+            int startIdx = currentPage * pageSize;
+            int endIdx = Math.min(startIdx + pageSize, allScrolls.size());
+            
+            System.out.println("\n" + "=".repeat(120));
+            System.out.printf("%-36s | %-25s | %-15s | %-12s | %-10s | %-10s%n", 
+                "ID", "Title", "Owner", "Type", "Downloads", "Uploads");
+            System.out.println("=".repeat(120));
+            
+            for (int i = startIdx; i < endIdx; i++) {
+                JSONObject scroll = allScrolls.get(i);
+                String id = scroll.optString("id", "N/A");
+                String title = scroll.optString("title", "N/A");
+                String owner = scroll.optString("user_id", "N/A");
+                String type = scroll.optString("type", "N/A");
+                long downloads = scroll.optLong("download_count", 0);
+                long uploads = scroll.optLong("upload_count", 0);
+                
+                // Truncate long values for display
+                if (id.length() > 36) id = id.substring(0, 33) + "...";
+                if (title.length() > 25) title = title.substring(0, 22) + "...";
+                if (owner.length() > 15) owner = owner.substring(0, 12) + "...";
+                if (type.length() > 12) type = type.substring(0, 9) + "...";
+                
+                System.out.printf("%-36s | %-25s | %-15s | %-12s | %-10d | %-10d%n",
+                    id, title, owner, type, downloads, uploads);
+            }
+            
+            System.out.println("=".repeat(120));
+            
+            // Calculate totals
+            long totalDownloads = 0;
+            long totalUploads = 0;
+            for (JSONObject scroll : allScrolls) {
+                totalDownloads += scroll.optLong("download_count", 0);
+                totalUploads += scroll.optLong("upload_count", 0);
+            }
+            
+            System.out.printf("\nShowing %d-%d of %d scrolls (page %d of %d)%n",
+                startIdx + 1, endIdx, allScrolls.size(), currentPage + 1, totalPages);
+            System.out.printf("Total Downloads: %d | Total Uploads: %d%n", totalDownloads, totalUploads);
+            System.out.print("\n> ");
+            
+            String cmd = scanner.nextLine().trim().toLowerCase();
+            switch (cmd) {
+                case "n" -> {
+                    if (currentPage < totalPages - 1) {
+                        currentPage++;
+                    } else {
+                        System.out.println("Already on last page.");
+                    }
+                }
+                case "p" -> {
+                    if (currentPage > 0) {
+                        currentPage--;
+                    } else {
+                        System.out.println("Already on first page.");
+                    }
+                }
+                case "q" -> viewing = false;
+                default -> System.out.println("Unknown command. Use: n (next) | p (previous) | q (quit)");
+            }
+        }
+        
+        System.out.println("\nReturning to admin panel...");
     }
 
     private void adminToggleUserType() {
