@@ -741,6 +741,7 @@ public class Database implements DatabaseRequests {
      *   <li>Validates that the table exists and the record is present</li>
      *   <li>Removes the record from the table</li>
      *   <li>Persists the updated table JSON back to disk</li>
+     *   <li><b>Cascading Delete:</b> When deleting a user, automatically deletes related passwords and scrolls</li>
      * </ul>
      *
      * <p>Example:</p>
@@ -796,6 +797,11 @@ public class Database implements DatabaseRequests {
             return new Response(false, "Record with ID '" + recordId + "' does not exist");
         }
         
+        // Perform cascading deletes if deleting a user
+        if (schema == Schema.USERS) {
+            cascadeDeleteUser(recordId);
+        }
+        
         // Remove the record
         tableData.remove(recordId);
         
@@ -805,6 +811,43 @@ public class Database implements DatabaseRequests {
         }
         
         return new Response(true, "Record with ID '" + recordId + "' deleted successfully");
+    }
+    
+    /**
+     * Performs cascading delete when a user is deleted.
+     * Deletes all related records in passwords and scrolls tables.
+     * 
+     * @param userId The user ID being deleted
+     */
+    private void cascadeDeleteUser(String userId) {
+        // Delete from passwords table
+        File passwordFile = new File(this.databaseRoot, Schema.PASSWORDS.tableName());
+        JSONObject passwordData = readTableFile(passwordFile);
+        if (passwordData != null && passwordData.has(userId)) {
+            passwordData.remove(userId);
+            writeTableFile(passwordFile, passwordData);
+        }
+        
+        // Delete from scrolls table (all scrolls with this user_id)
+        File scrollFile = new File(this.databaseRoot, Schema.SCROLLS.tableName());
+        JSONObject scrollData = readTableFile(scrollFile);
+        if (scrollData != null) {
+            // Find and remove all scrolls belonging to this user
+            JSONArray keysToRemove = new JSONArray();
+            for (String scrollId : scrollData.keySet()) {
+                JSONObject scroll = scrollData.getJSONObject(scrollId);
+                if (scroll.has("user_id") && scroll.getString("user_id").equals(userId)) {
+                    keysToRemove.put(scrollId);
+                }
+            }
+            
+            // Remove the identified scrolls
+            for (int i = 0; i < keysToRemove.length(); i++) {
+                scrollData.remove(keysToRemove.getString(i));
+            }
+            
+            writeTableFile(scrollFile, scrollData);
+        }
     }
     
     /**
