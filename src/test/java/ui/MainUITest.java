@@ -82,7 +82,7 @@ public class MainUITest {
     @Order(1)
     @DisplayName("Should display user name and type in header")
     void testDisplayHeader() {
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -108,9 +108,9 @@ public class MainUITest {
             "admin"
         );
         
-        String input = "4\n" +  // Admin Panel option
+        String input = "9\n" +  // Admin Panel option
                       "6\n" +   // Back from admin panel
-                      "3\n";    // Logout
+                      "8\n";    // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -127,7 +127,7 @@ public class MainUITest {
     @Order(3)
     @DisplayName("Should display main menu options")
     void testDisplayMenu() {
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -145,8 +145,8 @@ public class MainUITest {
     @DisplayName("Should handle invalid menu choice")
     void testInvalidMenuChoice() {
         String input = "invalid\n" +      // Invalid input
-                      "5\n" +             // Out of range
-                      "3\n";              // Valid logout
+                      "10\n" +            // Out of range
+                      "8\n";              // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -163,7 +163,7 @@ public class MainUITest {
     void testMenuChoiceMinBoundary() {
         String input = "1\n" +              // View Profile (min valid)
                       "\n" +               // Press enter to continue
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -178,7 +178,7 @@ public class MainUITest {
     @Order(6)
     @DisplayName("Should handle menu choice at maximum boundary")
     void testMenuChoiceMaxBoundary() {
-        String input = "3\n";               // Logout (max valid for regular user)
+        String input = "8\n";               // Logout (max valid for regular user)
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -197,7 +197,7 @@ public class MainUITest {
     void testViewProfile() {
         String input = "1\n" +              // View Profile
                       "\n" +               // Press enter to continue
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -229,7 +229,7 @@ public class MainUITest {
         
         String input = "1\n" +              // View Profile
                       "\n" +               // Press enter
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -251,7 +251,7 @@ public class MainUITest {
     void testReturnToMenuAfterProfile() {
         String input = "1\n" +              // View Profile
                       "\n" +               // Press enter to continue
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -269,7 +269,7 @@ public class MainUITest {
     @Order(10)
     @DisplayName("Should handle logout correctly")
     void testLogout() {
-        String input = "3\n";               // Logout
+        String input = "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -286,7 +286,7 @@ public class MainUITest {
     @Order(11)
     @DisplayName("Should display goodbye message with user's name on logout")
     void testLogoutGoodbyeMessage() {
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -325,7 +325,7 @@ public class MainUITest {
                       "\n" +               // Continue
                       "1\n" +              // View Profile again
                       "\n" +               // Continue
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -345,7 +345,7 @@ public class MainUITest {
         String input = "1\n\n" +            // View Profile + Continue
                       "1\n\n" +            // View Profile + Continue
                       "1\n\n" +            // View Profile + Continue
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -371,7 +371,7 @@ public class MainUITest {
             "customer"
         );
         
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(customerUser, mockAuthUI);
@@ -394,7 +394,7 @@ public class MainUITest {
             "seller"
         );
         
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(sellerUser, mockAuthUI);
@@ -421,7 +421,7 @@ public class MainUITest {
         
         String input = "1\n" +
                       "\n" +
-                      "3\n";  // Logout
+                      "8\n";  // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -445,7 +445,7 @@ public class MainUITest {
             "user"
         );
         
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(longNameUser, mockAuthUI);
@@ -461,7 +461,7 @@ public class MainUITest {
     void testEmptyInputHandling() {
         String input = "\n" +               // Empty line
                       "abc\n" +            // Invalid
-                      "3\n";               // Valid logout
+                      "8\n";               // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -477,7 +477,7 @@ public class MainUITest {
     @DisplayName("Should handle negative menu choice")
     void testNegativeMenuChoice() {
         String input = "-1\n" +             // Negative number
-                      "3\n";               // Valid logout
+                      "8\n";               // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -493,7 +493,7 @@ public class MainUITest {
     @DisplayName("Should handle zero menu choice")
     void testZeroMenuChoice() {
         String input = "0\n" +              // Zero
-                      "3\n";               // Valid logout
+                      "8\n";               // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -509,7 +509,7 @@ public class MainUITest {
     @DisplayName("Should handle very large menu choice")
     void testVeryLargeMenuChoice() {
         String input = "999999\n" +         // Very large number
-                      "3\n";               // Valid logout
+                      "8\n";               // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -526,7 +526,7 @@ public class MainUITest {
     @Order(23)
     @DisplayName("Should display proper header formatting")
     void testHeaderFormatting() {
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -541,7 +541,7 @@ public class MainUITest {
     @Order(24)
     @DisplayName("Should display user info in formatted sections")
     void testProfileFormatting() {
-        String input = "1\n\n3\n";  // View Profile, Press Enter, Logout
+        String input = "1\n\n8\n";  // View Profile, Press Enter, Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -560,7 +560,7 @@ public class MainUITest {
     @Order(25)
     @DisplayName("Should maintain consistent header display across views")
     void testConsistentHeaderDisplay() {
-        String input = "1\n\n1\n\n3\n";  // View Profile twice, then Logout
+        String input = "1\n\n1\n\n8\n";  // View Profile twice, then Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -584,7 +584,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // Navigate: 4(Admin Panel) -> 1(List users) -> 6(Back) -> 3(Logout)
-        String input = "4\n1\n6\n3\n";
+        String input = "9\n1\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -600,9 +600,9 @@ public class MainUITest {
     @DisplayName("Admin panel should add a user and set password")
     void testAdminAddUser() {
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
-        // 4(Admin) -> 2(Add) -> fields -> 6(Back) -> 3(Logout)
+        // 9(Admin) -> 2(Add) -> fields -> 6(Back) -> 8(Logout)
         StringBuilder sb = new StringBuilder();
-        sb.append("4\n");
+        sb.append("9\n");
         sb.append("2\n"); // Add user
         sb.append("\n");  // userId blank = auto
         sb.append("newuser\n");
@@ -612,7 +612,7 @@ public class MainUITest {
         sb.append("New User\n");
         sb.append("user\n");
         sb.append("6\n");
-        sb.append("3\n");  // Logout
+        sb.append("8\n");  // Logout
 
         System.setIn(new ByteArrayInputStream(sb.toString().getBytes()));
 
@@ -639,7 +639,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 3(Delete) -> 555 -> 6(Back) -> 3(Logout)
-        String input = "4\n3\n555\n6\n3\n";
+        String input = "9\n3\n555\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -660,7 +660,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 5(Toggle) -> id -> new type -> 6 -> 3
-        String input = "4\n5\n777\nadmin\n6\n3\n";
+        String input = "9\n5\n777\nadmin\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -681,7 +681,7 @@ public class MainUITest {
     void testAdminScrollStatsEmpty() {
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> Enter -> q(quit) -> 6(Back) -> 3(Logout)
-        String input = "4\n4\n\n\nq\n6\n3\n";
+        String input = "9\n4\n\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -701,7 +701,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nq\n6\n3\n";
+        String input = "9\n4\n\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -729,7 +729,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> n(next) -> p(prev) -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nn\np\nq\n6\n3\n";
+        String input = "9\n4\n\n\nn\np\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -754,7 +754,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> "java" search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\njava\n\nq\n6\n3\n";
+        String input = "9\n4\njava\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -781,7 +781,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> "alice" search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\nalice\n\nq\n6\n3\n";
+        String input = "9\n4\nalice\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -808,7 +808,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> "pdf" filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\npdf\nq\n6\n3\n";
+        String input = "9\n4\n\npdf\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -832,7 +832,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> "text" filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\ntext\nq\n6\n3\n";
+        String input = "9\n4\n\ntext\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -857,7 +857,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> "java" search -> "pdf" filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\njava\npdf\nq\n6\n3\n";
+        String input = "9\n4\njava\npdf\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -884,7 +884,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nq\n6\n3\n";
+        String input = "9\n4\n\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -913,7 +913,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> n(next) -> n(next) -> p(prev) -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nn\nn\np\nq\n6\n3\n";
+        String input = "9\n4\n\n\nn\nn\np\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -937,7 +937,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> n(next - should show already on last page) -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nn\nq\n6\n3\n";
+        String input = "9\n4\n\n\nn\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -960,7 +960,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> p(prev - should show already on first page) -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\np\nq\n6\n3\n";
+        String input = "9\n4\n\n\np\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -981,7 +981,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> x(invalid command) -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nx\nq\n6\n3\n";
+        String input = "9\n4\n\n\nx\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -1003,7 +1003,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> "nonexistent" search -> blank filter -> Enter -> 6(Back) -> 3(Logout)
-        String input = "4\n4\nnonexistent\n\n\n6\n3\n";
+        String input = "9\n4\nnonexistent\n\n\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -1025,7 +1025,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nq\n6\n3\n";
+        String input = "9\n4\n\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -1058,7 +1058,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nq\n6\n3\n";
+        String input = "9\n4\n\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -1091,7 +1091,7 @@ public class MainUITest {
                       "0487654321\n" +   // New phone
                       "yes\n" +          // Confirm changes
                       "\n" +             // Press enter to continue
-                      "3\n";             // Logout
+                      "8\n";             // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1115,7 +1115,7 @@ public class MainUITest {
                       "\n" +      // Keep current email
                       "\n" +      // Keep current phone
                       "\n" +      // Press Enter to continue
-                      "3\n";      // Logout
+                      "8\n";      // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1140,7 +1140,7 @@ public class MainUITest {
                       "\n" +                // Keep phone
                       "yes\n" +             // Confirm
                       "\n" +                // Press enter
-                      "3\n";                // Logout
+                      "8\n";                // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1166,7 +1166,7 @@ public class MainUITest {
                       "0498765432\n" +      // Valid phone
                       "yes\n" +             // Confirm
                       "\n" +                // Press enter
-                      "3\n";                // Logout
+                      "8\n";                // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1191,7 +1191,7 @@ public class MainUITest {
                       "\n" +             // Keep phone
                       "no\n" +           // Don't confirm changes
                       "\n" +             // Press enter
-                      "3\n";             // Logout
+                      "8\n";             // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1214,7 +1214,7 @@ public class MainUITest {
                       "\n" +      // Keep email
                       "\n" +      // Keep phone
                       "\n" +      // Press Enter to continue (no changes made message)
-                      "3\n";      // Logout
+                      "8\n";      // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1243,7 +1243,7 @@ public class MainUITest {
                       "\n" +                      // Press enter
                       "1\n" +                     // View Profile
                       "\n" +                      // Press enter
-                      "3\n";                      // Logout
+                      "8\n";                      // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1273,7 +1273,7 @@ public class MainUITest {
                       "\n" +                        // Keep phone
                       "yes\n" +                     // Confirm
                       "\n" +                        // Press enter
-                      "3\n";                        // Logout
+                      "8\n";                        // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1296,7 +1296,7 @@ public class MainUITest {
                       "+61412345678\n" + // Valid phone with country code
                       "yes\n" +          // Confirm
                       "\n" +             // Press enter
-                      "3\n";             // Logout
+                      "8\n";             // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1319,7 +1319,7 @@ public class MainUITest {
                       "\n" +                // Keep phone
                       "yes\n" +             // Confirm
                       "\n" +                // Press enter
-                      "3\n";                // Logout
+                      "8\n";                // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1342,7 +1342,7 @@ public class MainUITest {
                       "0422222222\n" +      // New phone
                       "yes\n" +             // Confirm
                       "\n" +                // Press enter
-                      "3\n";                // Logout
+                      "8\n";                // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1369,7 +1369,7 @@ public class MainUITest {
                       "0298765432\n" +   // Sydney landline
                       "yes\n" +          // Confirm
                       "\n" +             // Press enter
-                      "3\n";             // Logout
+                      "8\n";             // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1394,7 +1394,7 @@ public class MainUITest {
                       "\n" +                // Press enter
                       "1\n" +               // View profile
                       "\n" +                // Press enter
-                      "3\n";                // Logout
+                      "8\n";                // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
