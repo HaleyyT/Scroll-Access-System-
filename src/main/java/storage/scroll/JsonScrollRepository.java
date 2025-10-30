@@ -42,13 +42,16 @@ public class JsonScrollRepository implements ScrollRepository {
     Path blob = uploads.resolve(id.value() + ext);
 
     try {
-      // Write bytes, then metadata points to an existing file.
+      //1 Write bytes, then metadata points to an existing file.
       Files.write(blob, content);
 
+      // 2. Load existing scroll.json
       JSONObject all = readJson(table);
+
+      // 3. Build metadata for this scroll row
       JSONObject m = new JSONObject()
           .put("title", title)
-          .put("owner_id", ownerId)
+          .put("user_id", ownerId) //change from owner_id -> user_id for innerjoin db
           .put("type", type)
           .put("size_bytes", content.length)
           .put("binary_path", root.relativize(blob).toString().replace('\\','/'))
@@ -56,9 +59,14 @@ public class JsonScrollRepository implements ScrollRepository {
           .put("upload_count", 1)
           .put("download_count", 0);
 
+      // 4. Insert into the table using the scroll ID as the key
       all.put(id.value(), m);
+
+      // 5. Save scroll.json atomically
       writeJsonAtomic(table, all);
+
       return id;
+
     } catch (IOException e) { throw new UncheckedIOException(e); }
   }
 
@@ -80,7 +88,7 @@ public class JsonScrollRepository implements ScrollRepository {
       return Optional.of(new Scroll(
           id,
           m.getString("title"),
-          m.getString("owner_id"),
+          m.getString("user_id"),
           m.getLong("size_bytes"),
           m.getString("type"),
           bytes,
@@ -98,7 +106,7 @@ public class JsonScrollRepository implements ScrollRepository {
       out.add(new Scroll(
           new ScrollId(sid),
           m.getString("title"),
-          m.getString("owner_id"),
+          m.getString("user_id"),
           m.getLong("size_bytes"),
           m.getString("type"),
           null,  // no content 
