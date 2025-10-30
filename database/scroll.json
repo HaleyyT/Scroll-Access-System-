@@ -99,11 +99,31 @@
     "type": "text/plain",
     "download_count": 0
   },
+  "b78581d5-06a2-4ac7-a878-7ce6ff84edec": {
+    "size_bytes": 2,
+    "owner_id": "U1",
+    "binary_path": "uploads/b78581d5-06a2-4ac7-a878-7ce6ff84edec.txt",
+    "created_at": "2025-10-30T06:56:32.929266Z",
+    "upload_count": 1,
+    "title": "Hello",
+    "type": "text/plain",
+    "download_count": 1
+  },
   "0ceb3ae3-2a87-415c-933e-5a65075d96f6": {
     "size_bytes": 4,
     "owner_id": "U2",
     "binary_path": "uploads/0ceb3ae3-2a87-415c-933e-5a65075d96f6.pdf",
     "created_at": "2025-10-25T07:32:41.046241Z",
+    "upload_count": 1,
+    "title": "great!",
+    "type": "application/pdf",
+    "download_count": 2
+  },
+  "6e1dd931-1f4b-4e2e-ae55-5340dbbc507d": {
+    "size_bytes": 4,
+    "owner_id": "U2",
+    "binary_path": "uploads/6e1dd931-1f4b-4e2e-ae55-5340dbbc507d.pdf",
+    "created_at": "2025-10-30T06:56:32.935912Z",
     "upload_count": 1,
     "title": "great!",
     "type": "application/pdf",
@@ -164,6 +184,16 @@
     "owner_id": "U3",
     "binary_path": "uploads/256f4c53-a758-441e-ac09-7214a06c3c0e.txt",
     "created_at": "2025-10-25T07:21:32.113656Z",
+    "upload_count": 1,
+    "title": "yolo",
+    "type": "text/plain",
+    "download_count": 0
+  },
+  "0be142e1-2f64-4200-9dad-b69a03717fdc": {
+    "size_bytes": 7,
+    "owner_id": "U3",
+    "binary_path": "uploads/0be142e1-2f64-4200-9dad-b69a03717fdc.txt",
+    "created_at": "2025-10-30T06:56:32.940169Z",
     "upload_count": 1,
     "title": "yolo",
     "type": "text/plain",
