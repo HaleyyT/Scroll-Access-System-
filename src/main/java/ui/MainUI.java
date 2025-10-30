@@ -745,6 +745,10 @@ public class MainUI {
         try {
             ScrollService scrollService = Bootstrap.scrollService();
             
+            // Get old upload and download counts before deletion
+            long oldUploadCount = getScrollUploadCount(scroll.id().value());
+            long oldDownloadCount = getScrollDownloadCount(scroll.id().value());
+            
             if (choice.equals("1")) {
                 // Change title
                 System.out.print("New title: ");
@@ -758,7 +762,10 @@ public class MainUI {
                 // Delete old scroll and create new one with same content
                 Scroll oldScroll = scrollService.download(scroll.id());
                 scrollService.delete(scroll.id());
-                scrollService.upload(newTitle, currentUser.getUserId(), scroll.type(), oldScroll.content());
+                ScrollId newScrollId = scrollService.upload(newTitle, currentUser.getUserId(), scroll.type(), oldScroll.content());
+                
+                // Increment upload count and restore download count
+                updateScrollCounts(newScrollId.value(), oldUploadCount + 1, oldDownloadCount);
                 
                 System.out.println("✓ Title updated successfully!");
                 
@@ -783,7 +790,10 @@ public class MainUI {
                 // Delete old scroll and create new one with new type
                 Scroll oldScroll = scrollService.download(scroll.id());
                 scrollService.delete(scroll.id());
-                scrollService.upload(scroll.title(), currentUser.getUserId(), newType, oldScroll.content());
+                ScrollId newScrollId = scrollService.upload(scroll.title(), currentUser.getUserId(), newType, oldScroll.content());
+                
+                // Increment upload count and restore download count
+                updateScrollCounts(newScrollId.value(), oldUploadCount + 1, oldDownloadCount);
                 
                 System.out.println("✓ Type updated successfully!");
                 
@@ -835,7 +845,10 @@ public class MainUI {
                 
                 // Delete old scroll and create new one with new content
                 scrollService.delete(scroll.id());
-                scrollService.upload(scroll.title(), currentUser.getUserId(), scroll.type(), newContent);
+                ScrollId newScrollId = scrollService.upload(scroll.title(), currentUser.getUserId(), scroll.type(), newContent);
+                
+                // Increment upload count and restore download count
+                updateScrollCounts(newScrollId.value(), oldUploadCount + 1, oldDownloadCount);
                 
                 System.out.println("✓ Content updated successfully!");
                 
@@ -853,6 +866,67 @@ public class MainUI {
         
         System.out.print("\nPress Enter to continue...");
         scanner.nextLine();
+    }
+    
+    /**
+     * Get the upload count for a scroll from the database
+     */
+    private long getScrollUploadCount(String scrollId) {
+        try {
+            Request request = new Request(Schema.SCROLLS.tableName());
+            Response response = internal.models.Database.getInstance().read(request);
+            
+            if (response.isSuccess() && response.getData() instanceof JSONObject) {
+                JSONObject scrolls = (JSONObject) response.getData();
+                if (scrolls.has(scrollId)) {
+                    JSONObject scroll = scrolls.getJSONObject(scrollId);
+                    return scroll.optLong("upload_count", 1);
+                }
+            }
+        } catch (Exception e) {
+            // Return default if error
+        }
+        return 1; // Default if not found
+    }
+    
+    /**
+     * Get the download count for a scroll from the database
+     */
+    private long getScrollDownloadCount(String scrollId) {
+        try {
+            Request request = new Request(Schema.SCROLLS.tableName());
+            Response response = internal.models.Database.getInstance().read(request);
+            
+            if (response.isSuccess() && response.getData() instanceof JSONObject) {
+                JSONObject scrolls = (JSONObject) response.getData();
+                if (scrolls.has(scrollId)) {
+                    JSONObject scroll = scrolls.getJSONObject(scrollId);
+                    return scroll.optLong("download_count", 0);
+                }
+            }
+        } catch (Exception e) {
+            // Return default if error
+        }
+        return 0; // Default if not found
+    }
+    
+    /**
+     * Update the upload and download counts for a scroll
+     */
+    private void updateScrollCounts(String scrollId, long uploadCount, long downloadCount) {
+        try {
+            JSONObject updateData = new JSONObject();
+            updateData.put("upload_count", uploadCount);
+            updateData.put("download_count", downloadCount);
+            
+            Request updateRequest = new Request(Schema.SCROLLS.tableName())
+                .recordId(scrollId)
+                .data(updateData);
+            
+            internal.models.Database.getInstance().modify(updateRequest);
+        } catch (Exception e) {
+            System.err.println("Warning: Could not update scroll counts: " + e.getMessage());
+        }
     }
 
     /**

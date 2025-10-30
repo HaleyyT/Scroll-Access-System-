@@ -3,10 +3,14 @@ package ui;
 import internal.models.Database;
 import internal.models.Schema;
 import internal.models.schemas.User;
+import internal.query.Request;
+import internal.query.Response;
 import scroll.service.ScrollService;
 import scroll.model.ScrollId;
+import bootstrap.Bootstrap;
 import ui.AuthUI;
 import ui.MainUI;
+import org.json.JSONObject;
 
 import org.junit.jupiter.api.*;
 
@@ -2082,6 +2086,108 @@ public class MainUITest {
         String output = outputStream.toString();
         assertTrue(output.contains("My Scroll"));
         assertFalse(output.contains("Other Scroll"));
+    }
+    
+    @Test
+    @Order(86)
+    @DisplayName("Should increment upload counter when scroll is edited")
+    void testEditScrollIncrementsUploadCounter() throws Exception {
+        // Create a scroll with initial upload_count = 1
+        ScrollService scrollService = Bootstrap.scrollService();
+        ScrollId scrollId = scrollService.upload("Test Scroll", testUser.getUserId(), "text/plain", "Original content".getBytes());
+        
+        // Verify initial upload count is 1
+        Request readRequest = new Request(Schema.SCROLLS.tableName());
+        Response readResponse = internal.models.Database.getInstance().read(readRequest);
+        JSONObject scrolls = (JSONObject) readResponse.getData();
+        JSONObject scroll = scrolls.getJSONObject(scrollId.value());
+        assertEquals(1, scroll.getLong("upload_count"));
+        
+        // Edit the scroll (change title)
+        String input = "1\n" +     // Choose view profile (to get to menu)
+                      "\n" +       // Press enter to continue
+                      "7\n" +      // Choose edit/delete my scrolls
+                      "edit 1\n" + // Edit scroll 1
+                      "1\n" +      // Change title
+                      "Updated Title\n" + // New title
+                      "\n" +       // Press enter to continue
+                      "q\n" +      // Quit edit menu
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        // Verify upload count is now 2
+        readResponse = internal.models.Database.getInstance().read(readRequest);
+        scrolls = (JSONObject) readResponse.getData();
+        
+        // Find the scroll (it has a new ID after edit)
+        boolean foundScrollWithCount2 = false;
+        for (String id : scrolls.keySet()) {
+            JSONObject s = scrolls.getJSONObject(id);
+            if (s.optString("title", "").equals("Updated Title") && 
+                s.optString("user_id", "").equals(testUser.getUserId())) {
+                assertEquals(2, s.getLong("upload_count"), "Upload count should be 2 after edit");
+                foundScrollWithCount2 = true;
+                break;
+            }
+        }
+        assertTrue(foundScrollWithCount2, "Should find scroll with upload_count = 2");
+    }
+    
+    @Test
+    @Order(87)
+    @DisplayName("Should preserve download counter when scroll is edited")
+    void testEditScrollPreservesDownloadCounter() throws Exception {
+        // Create a scroll
+        ScrollService scrollService = Bootstrap.scrollService();
+        ScrollId scrollId = scrollService.upload("Test Scroll", testUser.getUserId(), "text/plain", "Original content".getBytes());
+        
+        // Download it a few times to increment download counter
+        scrollService.download(scrollId);
+        scrollService.download(scrollId);
+        scrollService.download(scrollId);
+        
+        // Verify download count is 3
+        Request readRequest = new Request(Schema.SCROLLS.tableName());
+        Response readResponse = internal.models.Database.getInstance().read(readRequest);
+        JSONObject scrolls = (JSONObject) readResponse.getData();
+        JSONObject scroll = scrolls.getJSONObject(scrollId.value());
+        assertEquals(3, scroll.getLong("download_count"), "Download count should be 3 after 3 downloads");
+        
+        // Edit the scroll (change title)
+        String input = "1\n" +     // Choose view profile (to get to menu)
+                      "\n" +       // Press enter to continue
+                      "7\n" +      // Choose edit/delete my scrolls
+                      "edit 1\n" + // Edit scroll 1
+                      "1\n" +      // Change title
+                      "Edited Title\n" + // New title
+                      "\n" +       // Press enter to continue
+                      "q\n" +      // Quit edit menu
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        // Verify download count is still 3 after edit
+        readResponse = internal.models.Database.getInstance().read(readRequest);
+        scrolls = (JSONObject) readResponse.getData();
+        
+        // Find the edited scroll
+        boolean foundScrollWithDownloadCount3 = false;
+        for (String id : scrolls.keySet()) {
+            JSONObject s = scrolls.getJSONObject(id);
+            if (s.optString("title", "").equals("Edited Title") && 
+                s.optString("user_id", "").equals(testUser.getUserId())) {
+                assertEquals(3, s.getLong("download_count"), "Download count should be preserved at 3 after edit");
+                assertEquals(2, s.getLong("upload_count"), "Upload count should be 2 after edit");
+                foundScrollWithDownloadCount3 = true;
+                break;
+            }
+        }
+        assertTrue(foundScrollWithDownloadCount3, "Should find scroll with preserved download_count = 3");
     }
 
     private void deleteDirectory(File directory) {
