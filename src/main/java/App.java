@@ -17,58 +17,52 @@ import ui.TableView;
 
 public class App {
     public static void main(String[] args) {
+        // Seed some sample scrolls for guest view demonstration
+        seedSampleScrolls();
+        
         // Start the authentication UI
-        //ui.AuthUI authUI = new ui.AuthUI();
-        //authUI.start();
+        // Guest view is now integrated as option 3 in the authentication menu
         ui.AuthUI authUI = new ui.AuthUI();
         authUI.start();
-        
-        // build service (initialises JSON DB and repo)
-        ScrollService svc = Bootstrap.scrollService();
-
-
-        // upload then download
-        ScrollId id = svc.upload("Hello", "U1", "text/plain", "hi".getBytes());
-        Scroll s = svc.download(id);
-
-        //System.out.println(s.title() + " " + s.sizeBytes()); // expect: Hello 2
-
-        ScrollId id2 = svc.upload("great!", "U2", "application/pdf", "cool".getBytes());
-        svc.download(id2);
-        svc.download(id2);
-
-        ScrollId id3 = svc.upload("yolo", "U3", "text/plain", "yukichi".getBytes());
-
-        svc.list();
-
-        System.out.println("\n                ========== Guest View for Scrolls ==========\n");
-        // display guest view scroll
-        GuestViewScroll.showTable();
-
-        // Search and filter scroll 
-        GuestViewScroll.searchAndFilter();
-
-        // TABLE CONTROLLER
-        String search     = "u3";
-        String owner      = null;
-        String typePrefix = "text/plain";
-        int page          = 0;
-        int size          = 5;
-
-        Page<FileRow> result = svc.list(
-            search, owner, typePrefix,
-            ScrollService.sortByTitle(),
-            new PageRequest(page, size)
-        );
-
-        TableController tc = new TableController(result.content());
-        tc.setPageSize(size);
-        TableView.renderPage(tc);
-
-        System.out.printf("Showing page %d/%d, total=%d%n",
-            result.page()+1, Math.max(1, result.totalPages()), result.totalElements());
-
+    }
     
+    /**
+     * Seeds the database with sample scrolls for demonstration purposes
+     * This ensures the guest view has content to display
+     */
+    private static void seedSampleScrolls() {
+        try {
+            ScrollService svc = Bootstrap.scrollService();
+            
+            // Create diverse sample scrolls
+            svc.upload("Introduction to Java", "alice", "text/plain", 
+                "Java is a high-level, class-based, object-oriented programming language.".getBytes());
+            
+            svc.upload("Project Documentation", "bob", "application/pdf", 
+                "This is a sample PDF document for the project.".getBytes());
+            
+            svc.upload("Meeting Notes - October", "alice", "text/plain", 
+                "Meeting notes from October 2025. Discussed project timeline and deliverables.".getBytes());
+            
+            svc.upload("System Architecture", "charlie", "application/pdf", 
+                "Architecture diagram and system design documentation.".getBytes());
+            
+            svc.upload("Quick Reference Guide", "alice", "text/plain", 
+                "Quick reference for common commands and shortcuts.".getBytes());
+            
+            svc.upload("Budget Report Q4", "bob", "application/pdf", 
+                "Financial report for the fourth quarter.".getBytes());
+            
+            svc.upload("Code Review Checklist", "charlie", "text/plain", 
+                "Checklist items for conducting thorough code reviews.".getBytes());
+            
+            svc.upload("User Manual", "alice", "application/pdf", 
+                "Comprehensive user manual for the application.".getBytes());
+            
+            System.out.println("✓ Sample scrolls seeded successfully for guest view.");
+        } catch (Exception e) {
+            System.out.println("Note: Could not seed sample scrolls (may already exist).");
+        }
     }
 }
  
