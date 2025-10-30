@@ -103,5 +103,16 @@ public class PasswordRepository {
         String inputHash = hashPassword(userId, password);
         return storedHash.equals(inputHash);
     }
+
+    /**
+     * Deletes a stored password hash for a user id. Returns true if removed.
+     */
+    public boolean deletePassword(String userId) {
+        JSONObject passwords = readPasswords();
+        if (!passwords.has(userId)) return false;
+        passwords.remove(userId);
+        writePasswords(passwords);
+        return true;
+    }
 }
 

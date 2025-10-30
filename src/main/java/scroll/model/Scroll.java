@@ -6,5 +6,6 @@ public record Scroll(
     String   ownerId,
     long     sizeBytes,
     String   type,       
-    byte[]   content     
+    byte[]   content,  
+    java.time.Instant uploadedAt  
 ) {}

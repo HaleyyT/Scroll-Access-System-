@@ -1,7 +1,22 @@
 package ui;
 
-import auth.model.AuthResult;
-import auth.service.AuthService;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
+import java.io.PrintStream;
+
+import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+
 import internal.models.Database;
 import internal.models.Schema;
 import internal.models.schemas.User;
@@ -83,6 +98,28 @@ public class AuthUITest {
         assertTrue((Boolean) method.invoke(authUI, "user.name@domain.co.uk"));
         assertTrue((Boolean) method.invoke(authUI, "user+tag@example.org"));
         assertTrue((Boolean) method.invoke(authUI, "123@test.com"));
+    }
+
+    @Test
+    @Order(0)
+    @DisplayName("Should seed default admin on startup if missing")
+    void testAdminSeeding() throws Exception {
+        // Ensure clean DB
+        if (userFile.exists()) userFile.delete();
+        if (passwordFile.exists()) passwordFile.delete();
+
+        // Start UI which triggers seeding
+        AuthUI authUI = new AuthUI();
+
+        // Verify admin user exists
+        auth.repository.UserRepository ur = new auth.repository.UserRepository();
+        internal.models.schemas.User admin = ur.findByUsername("admin");
+        assertNotNull(admin, "Admin user should be seeded");
+        assertEquals("admin", admin.getUsername());
+
+        // Verify password hash exists
+        auth.repository.PasswordRepository pr = new auth.repository.PasswordRepository();
+        assertTrue(pr.checkPassword(admin.getUserId(), "admin123"), "Admin password should be set");
     }
     
     @Test

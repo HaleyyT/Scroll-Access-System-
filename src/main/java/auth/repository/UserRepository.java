@@ -141,5 +141,23 @@ public class UserRepository {
         
         return String.valueOf(nextId);
     }
+
+    /**
+     * Returns all users as a JSONObject (id -> fields)
+     */
+    public JSONObject listAllUsers() {
+        return readUsers();
+    }
+
+    /**
+     * Deletes a user by id. Returns true if removed.
+     */
+    public boolean deleteUserById(String userId) {
+        JSONObject users = readUsers();
+        if (!users.has(userId)) return false;
+        users.remove(userId);
+        writeUsers(users);
+        return true;
+    }
 }
 
