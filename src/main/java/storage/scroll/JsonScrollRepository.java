@@ -2,9 +2,8 @@ package storage.scroll;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Files; //enum (DATABASE, SCROLLS, etc.)
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,21 +12,24 @@ import java.util.UUID;
 
 import org.json.JSONObject;
 
+import internal.models.Database;
 import internal.models.Schema;
+import internal.query.Request;
+import internal.query.Response;
 import scroll.model.Scroll;
 import scroll.model.ScrollId;
 import scroll.repository.ScrollRepository;
 
 public class JsonScrollRepository implements ScrollRepository {
+  private final Database db;
   private final Path root     = Path.of(Schema.DATABASE.tableName());     // e.g. "database"
-  private final Path table    = root.resolve(Schema.SCROLLS.tableName()); // e.g. "scroll.json"
   private final Path uploads  = root.resolve("uploads");
 
   public JsonScrollRepository() {
+    this.db = Database.getInstance();
     try {
       Files.createDirectories(root);
       Files.createDirectories(uploads);
-      if (Files.notExists(table)) Files.writeString(table, "{}");
     } catch (IOException e) { throw new UncheckedIOException(e); }
   }
 
@@ -42,16 +44,13 @@ public class JsonScrollRepository implements ScrollRepository {
     Path blob = uploads.resolve(id.value() + ext);
 
     try {
-      //1 Write bytes, then metadata points to an existing file.
+      // 1. Write bytes, then metadata points to an existing file.
       Files.write(blob, content);
 
-      // 2. Load existing scroll.json
-      JSONObject all = readJson(table);
-
-      // 3. Build metadata for this scroll row
-      JSONObject m = new JSONObject()
+      // 2. Build metadata for this scroll row
+      JSONObject metadata = new JSONObject()
           .put("title", title)
-          .put("user_id", ownerId) //change from owner_id -> user_id for innerjoin db
+          .put("user_id", ownerId)
           .put("type", type)
           .put("size_bytes", content.length)
           .put("binary_path", root.relativize(blob).toString().replace('\\','/'))
@@ -59,11 +58,18 @@ public class JsonScrollRepository implements ScrollRepository {
           .put("upload_count", 1)
           .put("download_count", 0);
 
-      // 4. Insert into the table using the scroll ID as the key
-      all.put(id.value(), m);
-
-      // 5. Save scroll.json atomically
-      writeJsonAtomic(table, all);
+      // 3. Insert into the database using the Database API
+      Request request = new Request(Schema.SCROLLS.tableName())
+          .recordId(id.value())
+          .data(metadata);
+      
+      Response response = db.write(request);
+      
+      if (!response.isSuccess()) {
+        // If database write fails, clean up the uploaded file
+        Files.deleteIfExists(blob);
+        throw new RuntimeException("Failed to save scroll metadata: " + response.getMessage());
+      }
 
       return id;
 
@@ -72,18 +78,34 @@ public class JsonScrollRepository implements ScrollRepository {
 
   @Override
   public synchronized Optional<Scroll> findById(ScrollId id) {
-    JSONObject all = readJson(table);
+    // Read metadata from database
+    Request request = new Request(Schema.SCROLLS.tableName())
+        .filters(new JSONObject());
+    
+    Response response = db.read(request);
+    
+    if (!response.isSuccess() || !(response.getData() instanceof JSONObject)) {
+      return Optional.empty();
+    }
+    
+    JSONObject all = (JSONObject) response.getData();
     if (!all.has(id.value())) return Optional.empty();
 
     JSONObject m = all.getJSONObject(id.value());
     Path blob = root.resolve(m.getString("binary_path"));
+    
     try {
       byte[] bytes = Files.readAllBytes(blob);
 
-      // Count only successful downloads
+      // Increment download count using Database API
       long dl = m.optLong("download_count", 0);
-      m.put("download_count", dl + 1);
-      writeJsonAtomic(table, all);
+      JSONObject updateData = new JSONObject().put("download_count", dl + 1);
+      
+      Request updateRequest = new Request(Schema.SCROLLS.tableName())
+          .recordId(id.value())
+          .data(updateData);
+      
+      db.modify(updateRequest);
 
       return Optional.of(new Scroll(
           id,
@@ -99,8 +121,17 @@ public class JsonScrollRepository implements ScrollRepository {
 
   @Override
   public synchronized List<Scroll> listAll() {
-    JSONObject all = readJson(table);
+    // Read all scrolls from database
+    Request request = new Request(Schema.SCROLLS.tableName());
+    Response response = db.read(request);
+    
+    if (!response.isSuccess() || !(response.getData() instanceof JSONObject)) {
+      return new ArrayList<>();
+    }
+    
+    JSONObject all = (JSONObject) response.getData();
     List<Scroll> out = new ArrayList<>();
+    
     for (String sid : all.keySet()) {
       JSONObject m = all.getJSONObject(sid);
       out.add(new Scroll(
@@ -118,35 +149,47 @@ public class JsonScrollRepository implements ScrollRepository {
 
   @Override
   public synchronized boolean delete(ScrollId id) {
-    JSONObject all = readJson(table);
+    // First read the metadata to get the binary path
+    Request readRequest = new Request(Schema.SCROLLS.tableName());
+    Response readResponse = db.read(readRequest);
+    
+    if (!readResponse.isSuccess() || !(readResponse.getData() instanceof JSONObject)) {
+      return false;
+    }
+    
+    JSONObject all = (JSONObject) readResponse.getData();
     if (!all.has(id.value())) return false;
+    
     JSONObject m = all.getJSONObject(id.value());
     Path blob = root.resolve(m.getString("binary_path"));
+    
     try {
+      // Delete the binary file
       Files.deleteIfExists(blob);
-      all.remove(id.value());
-      writeJsonAtomic(table, all);
-      return true;
+      
+      // Delete the metadata from database
+      Request deleteRequest = new Request(Schema.SCROLLS.tableName())
+          .recordId(id.value());
+      
+      Response deleteResponse = db.delete(deleteRequest);
+      return deleteResponse.isSuccess();
+      
     } catch (IOException e) { throw new UncheckedIOException(e); }
   }
 
-  // helpers
-  private static JSONObject readJson(Path f) {
-    try { return new JSONObject(Files.readString(f)); }
-    catch (IOException e) { throw new UncheckedIOException(e); }
-  }
-  private static void writeJsonAtomic(Path f, JSONObject obj) throws IOException {
-    Path tmp = Files.createTempFile(f.getParent(), f.getFileName().toString(), ".tmp");
-    Files.writeString(tmp, obj.toString(2));
-    Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-  }
-
-
   /** Resolve the absolute path to the content file for a given scroll id. */
   private Path resolveFilePath(ScrollId id) {
-    // Load the table to find binary_path if present
-    JSONObject all = readJson(table);
+    // Load the metadata from database to find binary_path
+    Request request = new Request(Schema.SCROLLS.tableName());
+    Response response = db.read(request);
+    
+    if (!response.isSuccess() || !(response.getData() instanceof JSONObject)) {
+      return uploads.resolve(id.value() + ".bin");
+    }
+    
+    JSONObject all = (JSONObject) response.getData();
     JSONObject m = all.optJSONObject(id.value());
+    
     if (m != null) {
         // 1) Prefer the stored path
         String rel = m.optString("binary_path", "").trim();

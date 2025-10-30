@@ -28,6 +28,15 @@ application {
 
 run {
     standardInput = System.in
+    jvmArgs = ['-Djava.awt.headless=true']
+}
+
+// Create a simpler run task that works better with interactive console
+tasks.register('runApp', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'App'
+    standardInput = System.in
+    systemProperty 'java.awt.headless', 'true'
 }
 
 test {
@@ -62,5 +71,11 @@ tasks.register('runDatabase', JavaExec) {
     mainClass = 'internal.models.Database'
     // forward stdin if needed; uncomment the next line
     // standardInput = System.in
+}
+
+// Task to run the DatabaseWriteExample
+tasks.register('runWriteExample', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'internal.examples.DatabaseWriteExample'
 }
 

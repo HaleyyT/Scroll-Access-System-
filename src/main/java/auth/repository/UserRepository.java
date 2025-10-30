@@ -1,57 +1,36 @@
 package auth.repository;
 
+import internal.models.Database;
 import internal.models.Schema;
 import internal.models.schemas.User;
+import internal.query.Request;
+import internal.query.Response;
 
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
 import org.json.JSONObject;
-import org.json.JSONTokener;
 
 /**
  * Repository for managing user data in user.json
- * Handles reading and writing user records
+ * Uses the Database API for all operations
  */
 public class UserRepository {
-    private File userFile;
+    private final Database db;
 
     public UserRepository() {
-        this.userFile = new File(Schema.DATABASE.tableName(), Schema.USERS.tableName());
+        this.db = Database.getInstance();
     }
 
     /**
-     * Reads all users from user.json
-     * Returns empty JSONObject if file doesn't exist or is empty
+     * Reads all users from the database
+     * Returns empty JSONObject if no users exist
      */
     private JSONObject readUsers() {
-        try {
-            if (!userFile.exists() || userFile.length() == 0) {
-                return new JSONObject();
-            }
-            FileReader reader = new FileReader(userFile);
-            JSONObject users = new JSONObject(new JSONTokener(reader));
-            reader.close();
-            return users;
-        } catch (IOException | org.json.JSONException e) {
-            System.err.println("Error reading users: " + e.getMessage());
-            return new JSONObject();
+        Request request = new Request(Schema.USERS.tableName());
+        Response response = db.read(request);
+        
+        if (response.isSuccess() && response.getData() instanceof JSONObject) {
+            return (JSONObject) response.getData();
         }
-    }
-
-    /**
-     * Writes all users to user.json
-     */
-    private void writeUsers(JSONObject users) {
-        try {
-            FileWriter writer = new FileWriter(userFile);
-            //indent of 2
-            writer.write(users.toString(2));
-            writer.close();
-        } catch (IOException e) {
-            System.err.println("Error writing users: " + e.getMessage());
-        }
+        return new JSONObject();
     }
 
     /**
@@ -101,15 +80,13 @@ public class UserRepository {
      * Returns true if successful, false if username or userId already exists
      */
     public boolean saveUser(User user) {
-        JSONObject users = readUsers();
-        
         // Check if username already exists
         if (findByUsername(user.getUsername()) != null) {
             return false;
         }
         
-        // Check if userId already exists (ensure unique user_id)
-        if (users.has(user.getUserId())) {
+        // Check if userId already exists
+        if (findById(user.getUserId()) != null) {
             return false;
         }
         
@@ -120,10 +97,13 @@ public class UserRepository {
         userData.put("phone_number", user.getPhoneNumber());
         userData.put("full_name", user.getFullName());
         userData.put("user_type", user.getUserType());
-        users.put(user.getUserId(), userData);
         
-        writeUsers(users);
-        return true;
+        Request request = new Request(Schema.USERS.tableName())
+            .recordId(user.getUserId())
+            .data(userData);
+        
+        Response response = db.write(request);
+        return response.isSuccess();
     }
 
     /**
@@ -153,11 +133,11 @@ public class UserRepository {
      * Deletes a user by id. Returns true if removed.
      */
     public boolean deleteUserById(String userId) {
-        JSONObject users = readUsers();
-        if (!users.has(userId)) return false;
-        users.remove(userId);
-        writeUsers(users);
-        return true;
+        Request request = new Request(Schema.USERS.tableName())
+            .recordId(userId);
+        
+        Response response = db.delete(request);
+        return response.isSuccess();
     }
 }
 

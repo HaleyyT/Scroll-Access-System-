@@ -1,59 +1,39 @@
 package auth.repository;
 
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import org.json.JSONObject;
-import org.json.JSONTokener;
 
+import internal.models.Database;
 import internal.models.Schema;
+import internal.query.Request;
+import internal.query.Response;
 
 /**
  * Repository for managing password data in password.json
+ * Uses the Database API for all operations
  * Hashes passwords using SHA-256
  * "password: {user_id: primary key, hash: str (hash the password and unique user ID)}"
  */
 public class PasswordRepository {
-    private File passwordFile;
+    private final Database db;
 
     public PasswordRepository() {
-        this.passwordFile = new File(Schema.DATABASE.tableName(), Schema.PASSWORDS.tableName());
+        this.db = Database.getInstance();
     }
 
     /**
-     * Reads all passwords from password.json
-     * Returns empty JSONObject if file doesn't exist or is empty
+     * Reads all passwords from the database
+     * Returns empty JSONObject if no passwords exist
      */
     private JSONObject readPasswords() {
-        try {
-            if (!passwordFile.exists() || passwordFile.length() == 0) {
-                return new JSONObject();
-            }
-            FileReader reader = new FileReader(passwordFile);
-            JSONObject passwords = new JSONObject(new JSONTokener(reader));
-            reader.close();
-            return passwords;
-        } catch (IOException | org.json.JSONException e) {
-            System.err.println("Error reading passwords: " + e.getMessage());
-            return new JSONObject();
+        Request request = new Request(Schema.PASSWORDS.tableName());
+        Response response = db.read(request);
+        
+        if (response.isSuccess() && response.getData() instanceof JSONObject) {
+            return (JSONObject) response.getData();
         }
-    }
-
-    /**
-     * Writes all passwords to password.json
-     */
-    private void writePasswords(JSONObject passwords) {
-        try {
-            FileWriter writer = new FileWriter(passwordFile);
-            // indent of 2
-            writer.write(passwords.toString(2));
-            writer.close();
-        } catch (IOException e) {
-            System.err.println("Error writing passwords: " + e.getMessage());
-        }
+        return new JSONObject();
     }
 
     /**
@@ -84,10 +64,17 @@ public class PasswordRepository {
      * Saves a password for a user (hashed with userId)
      */
     public void savePassword(String userId, String password) {
-        JSONObject passwords = readPasswords();
         String hashedPassword = hashPassword(userId, password);
-        passwords.put(userId, hashedPassword);
-        writePasswords(passwords);
+        
+        JSONObject passwordData = new JSONObject();
+        passwordData.put("user_id", userId);
+        passwordData.put("hash", hashedPassword);
+        
+        Request request = new Request(Schema.PASSWORDS.tableName())
+            .recordId(userId)
+            .data(passwordData);
+        
+        db.write(request);
     }
 
     /**
@@ -99,7 +86,19 @@ public class PasswordRepository {
         if (!passwords.has(userId)) {
             return false;
         }
-        String storedHash = passwords.getString(userId);
+        
+        Object passwordEntry = passwords.get(userId);
+        String storedHash;
+        
+        // Handle both old format (direct string) and new format (object with hash field)
+        if (passwordEntry instanceof String) {
+            storedHash = (String) passwordEntry;
+        } else if (passwordEntry instanceof JSONObject) {
+            storedHash = ((JSONObject) passwordEntry).getString("hash");
+        } else {
+            return false;
+        }
+        
         String inputHash = hashPassword(userId, password);
         return storedHash.equals(inputHash);
     }
@@ -108,11 +107,11 @@ public class PasswordRepository {
      * Deletes a stored password hash for a user id. Returns true if removed.
      */
     public boolean deletePassword(String userId) {
-        JSONObject passwords = readPasswords();
-        if (!passwords.has(userId)) return false;
-        passwords.remove(userId);
-        writePasswords(passwords);
-        return true;
+        Request request = new Request(Schema.PASSWORDS.tableName())
+            .recordId(userId);
+        
+        Response response = db.delete(request);
+        return response.isSuccess();
     }
 }
 

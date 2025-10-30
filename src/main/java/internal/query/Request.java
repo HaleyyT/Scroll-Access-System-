@@ -36,12 +36,14 @@ import org.json.JSONObject;
  * 
  */
 
- // Request to see all Users in user (SELECT * FROM USER)
+// Request to see all Users in user (SELECT * FROM USER)
 public class Request {
     
     private String table; // required (FROM)
     private JSONObject keys;
     private JSONObject filters; // required
+    private JSONObject data; // for write/modify operations
+    private String recordId; // for specifying which record to modify/delete
 
     // todo
     private String sortField;
@@ -61,6 +63,71 @@ public class Request {
         return this;
     }
 
+    /**
+     * Provide the payload for data-changing operations.
+     * 
+     * <p>Usage:</p>
+     * <ul>
+     *   <li><b>Write (INSERT):</b> all attributes for the new record</li>
+     *   <li><b>Modify (UPDATE):</b> only the fields to update (partial update)</li>
+     * </ul>
+     * 
+     * <p>Examples:</p>
+     * <pre>{@code
+     * // Create a user (auto-generated ID)
+     * Request r = new Request("user.json")
+     *     .data(new JSONObject()
+     *         .put("username", "john_doe")
+     *         .put("email", "john@example.com"));
+     * 
+     * // Update a user (recordId is required for modify)
+     * Request r = new Request("user.json")
+     *     .recordId("1")
+     *     .data(new JSONObject()
+     *         .put("email", "new@example.com"));
+     * }</pre>
+     * 
+     * @param data JSON object representing the record fields to write or update
+     * @return this Request (for chaining)
+     */
+    public Request data(JSONObject data) {
+        this.data = data;
+        return this;
+    }
+
+    /**
+     * Set the identifier of the record to target.
+     * 
+     * <p>Usage:</p>
+     * <ul>
+     *   <li><b>Modify (UPDATE):</b> required to select which record to change</li>
+     *   <li><b>Delete (DELETE):</b> required to select which record to remove</li>
+     *   <li><b>Write (INSERT):</b> optional — provide to force a specific ID, 
+     *       otherwise the database will generate one</li>
+     * </ul>
+     * 
+     * <p>Examples:</p>
+     * <pre>{@code
+     * // Persist a password with a specific ID (matches the user ID)
+     * Request r = new Request("password.json")
+     *     .recordId(userId)
+     *     .data(new JSONObject()
+     *         .put("user_id", userId)
+     *         .put("hash", "..."));
+     * 
+     * // Delete a user
+     * Request r = new Request("user.json")
+     *     .recordId("1");
+     * }</pre>
+     * 
+     * @param recordId the ID of the record affected by modify/delete, or the ID to use for write
+     * @return this Request (for chaining)
+     */
+    public Request recordId(String recordId) {
+        this.recordId = recordId;
+        return this;
+    }
+
     // Getters
     public String getTable() {
         return this.table;
@@ -72,6 +139,14 @@ public class Request {
 
     public JSONObject getFilters() {
         return this.filters;
+    }
+
+    public JSONObject getData() {
+        return this.data;
+    }
+
+    public String getRecordId() {
+        return this.recordId;
     }
 
     public String getSortField() {

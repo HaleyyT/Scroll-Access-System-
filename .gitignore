@@ -30,11 +30,7 @@ lib/
 *.swo
 
 # Runtime & DB/json artifacts
-/database/*.db
-/database/*.lock
-/storage/scroll/*
-database/*.json
-database/uploads/
+database/
 
 # database
 # database/

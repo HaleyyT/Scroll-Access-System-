@@ -1,18 +1,13 @@
-package UI;
-
-import java.awt.GraphicsEnvironment;
-import java.io.Console;
-import java.util.Arrays;
-import java.util.Scanner;
-
-import javax.swing.JOptionPane;
-import javax.swing.JPasswordField;
+package ui;
 
 import auth.model.AuthResult;
 import auth.service.AuthService;
 import auth.service.AuthServiceImpl;
 import internal.models.Database;
 import internal.models.schemas.User;
+
+import java.io.Console;
+import java.util.Scanner;
 
 /**
  * Authentication UI for login and registration
@@ -22,23 +17,12 @@ public class AuthUI {
     private final AuthService authService;
     private final Scanner scanner;
     private User currentUser;
-    // Default admin credentials (seeded silently on startup if missing)
-    private static final String DEFAULT_ADMIN_USERNAME = "admin";
-    private static final String DEFAULT_ADMIN_PASSWORD = "admin123";
-    private static final String DEFAULT_ADMIN_EMAIL = "admin@example.com";
-    private static final String DEFAULT_ADMIN_PHONE = "+61 412 345 678";
-    private static final String DEFAULT_ADMIN_FULLNAME = "System Administrator";
 
     public AuthUI() {
-        // Initialize database
-        Database.getInstance();
-        
+        // Note: Database and admin seeding are now handled in App.java main method
         this.authService = new AuthServiceImpl();
         this.scanner = new Scanner(System.in);
         this.currentUser = null;
-
-        // Ensure a default admin exists without printing to stdout
-        ensureDefaultAdmin();
     }
 
     /**
@@ -56,12 +40,13 @@ public class AuthUI {
             if (currentUser == null) {
                 // User not logged in - show auth menu
                 displayAuthMenu();
-                int choice = getMenuChoice(1, 3);
+                int choice = getMenuChoice(1, 4);
 
                 switch (choice) {
                     case 1 -> handleLogin();
                     case 2 -> handleRegister();
-                    case 3 -> {
+                    case 3 -> handleGuestView();
+                    case 4 -> {
                         System.out.println("\nThank you for using VSAS. Goodbye!");
                         running = false;
                     }
@@ -76,32 +61,7 @@ public class AuthUI {
             }
         }
 
-        //scanner.close();
-    }
-
-    private void ensureDefaultAdmin() {
-        try {
-            auth.repository.UserRepository ur = new auth.repository.UserRepository();
-            auth.repository.PasswordRepository pr = new auth.repository.PasswordRepository();
-            internal.models.schemas.User existing = ur.findByUsername(DEFAULT_ADMIN_USERNAME);
-            if (existing == null) {
-                String adminId = ur.generateUserId();
-                internal.models.schemas.User admin = new internal.models.schemas.User(
-                    adminId,
-                    DEFAULT_ADMIN_USERNAME,
-                    DEFAULT_ADMIN_EMAIL,
-                    DEFAULT_ADMIN_PHONE,
-                    DEFAULT_ADMIN_FULLNAME,
-                    "admin"
-                );
-                boolean ok = ur.saveUser(admin);
-                if (ok) {
-                    pr.savePassword(adminId, DEFAULT_ADMIN_PASSWORD);
-                }
-            }
-        } catch (Exception ignored) {
-            // Silent: do not block UI if seeding fails
-        }
+        scanner.close();
     }
 
     /**
@@ -113,7 +73,8 @@ public class AuthUI {
         System.out.println("--------------------------");
         System.out.println("1. Login");
         System.out.println("2. Register");
-        System.out.println("3. Exit");
+        System.out.println("3. Browse Scrolls (Guest)");
+        System.out.println("4. Exit");
         System.out.print("\nPlease select an option: ");
     }
 
@@ -126,6 +87,7 @@ public class AuthUI {
         System.out.println("==========================================");
 
         System.out.print("Username: ");
+        
         String username = scanner.nextLine().trim();
 
         System.out.print("Password: ");
@@ -159,6 +121,14 @@ public class AuthUI {
         System.out.print("Username: ");
         String username = scanner.nextLine().trim();
 
+        // Immediately check if username already exists
+        auth.repository.UserRepository ur = new auth.repository.UserRepository();
+        if (ur.findByUsername(username) != null) {
+            System.out.println("\n✗ Username already exists");
+            System.out.println("Please try again with a different username.");
+            return;
+        }
+
         System.out.print("Password: ");
         String password = readPassword();
 
@@ -189,8 +159,8 @@ public class AuthUI {
         System.out.print("Full Name: ");
         String fullName = scanner.nextLine().trim();
 
-        // Default user type is "user" (not admin)
-        String userType = "user";
+        // Default user type is "customer" (not admin)
+        String userType = "customer";
 
         // Attempt registration
         AuthResult result = authService.register(userId, username, password, email, 
@@ -202,6 +172,32 @@ public class AuthUI {
         } else {
             System.out.println("\n✗ " + result.getMessage());
             System.out.println("Please try again.");
+        }
+    }
+
+    /**
+     * Handle guest view of scrolls
+     * Allows browsing scrolls without authentication
+     */
+    private void handleGuestView() {
+        System.out.println("\n==========================================");
+        System.out.println("        Guest View - Browse Scrolls");
+        System.out.println("==========================================");
+        System.out.println("Viewing scrolls as a guest (read-only access)");
+        System.out.println();
+
+        try {
+            // Display scroll table
+            GuestViewScroll.showTable();
+            
+            // Allow search and filter functionality
+            System.out.println("\nYou can now search and filter scrolls.");
+            GuestViewScroll.searchAndFilter();
+            
+            System.out.println("\nReturning to main menu...");
+        } catch (Exception e) {
+            System.out.println("\n✗ Error accessing scroll database: " + e.getMessage());
+            System.out.println("Please try again later.");
         }
     }
 
@@ -309,33 +305,11 @@ public class AuthUI {
             // Console available - use readPassword for hidden input
             char[] passwordChars = console.readPassword();
             return new String(passwordChars);
+        } else {
+            // Console not available (e.g., in IDE) - fall back to Scanner
+            // Note: password will be visible in this case
+            return scanner.nextLine();
         }
-
-        // No console (e.g., running inside IDE).
-        // Avoid Swing when tests inject System.in (ByteArrayInputStream) to prevent blocking.
-        boolean injectedInput = System.in instanceof java.io.ByteArrayInputStream;
-        if (!GraphicsEnvironment.isHeadless() && !injectedInput) {
-            JPasswordField passwordField = new JPasswordField();
-            int result = JOptionPane.showConfirmDialog(
-                null,
-                passwordField,
-                "Password:",
-                JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE
-            );
-            if (result == JOptionPane.OK_OPTION) {
-                char[] pwd = passwordField.getPassword();
-                String out = new String(pwd);
-                Arrays.fill(pwd, '\0');
-                return out;
-            } else {
-                // Treat cancel as empty input so callers can handle validation
-                return "";
-            }
-        }
-
-        // Headless fallback (e.g., tests/CI): visible input
-        return scanner.nextLine();
     }
 }
 
