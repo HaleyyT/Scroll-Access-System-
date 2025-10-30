@@ -24,7 +24,7 @@ import auth.repository.PasswordRepository;
  * - Scanner is available for input handling
  */
 public class MainUI {
-    private final User currentUser;
+    private User currentUser;
     private final AuthUI authUI;
     private final Scanner scanner;
 
@@ -45,13 +45,14 @@ public class MainUI {
             displayHeader();
             displayMenu();
 
-            int max = isAdmin() ? 3 : 2;
+            int max = isAdmin() ? 4 : 3;
             int choice = getMenuChoice(1, max);
 
             switch (choice) {
                 case 1 -> handleViewProfile();
-                case 2 -> { handleLogout(); running = false; }
-                case 3 -> { if (isAdmin()) handleAdminPanel(); }
+                case 2 -> handleEditProfile();
+                case 3 -> { handleLogout(); running = false; }
+                case 4 -> { if (isAdmin()) handleAdminPanel(); }
             }
         }
     }
@@ -75,9 +76,9 @@ public class MainUI {
      * 
      * TO EXTEND: Add new menu items here and handle them in handleMenuChoice()
      * Future developers can add:
-     * - Scroll browsing (case 3)
-     * - Upload scroll (case 4)
-     * - Download scroll (case 5)
+     * - Scroll browsing
+     * - Upload scroll
+     * - Download scroll
      * - Admin features (if user.getUserType().equals("admin"))
      * etc.
      */
@@ -86,18 +87,19 @@ public class MainUI {
         System.out.println("|     Main Menu          |");
         System.out.println("--------------------------");
         System.out.println("1. View Profile");
-        System.out.println("2. Logout");
+        System.out.println("2. Edit Profile");
+        System.out.println("3. Logout");
 
         
         // TODO: Future menu items to be added here
-        // System.out.println("3. Browse Scrolls");
-        // System.out.println("4. Upload Scroll");
-        // System.out.println("5. Download Scroll");
+        // System.out.println("4. Browse Scrolls");
+        // System.out.println("5. Upload Scroll");
+        // System.out.println("6. Download Scroll");
 
         // }
         
         if (isAdmin()) {
-            System.out.println("3. Admin Panel");
+            System.out.println("4. Admin Panel");
         }
         System.out.print("\nPlease select an option: ");
     }
@@ -118,6 +120,122 @@ public class MainUI {
         System.out.println();
         
         System.out.print("Press Enter to continue...");
+        scanner.nextLine();
+    }
+
+    /**
+     * Handle editing user profile
+     * Allows users to update their email, phone number, and full name
+     */
+    private void handleEditProfile() {
+        System.out.println("\n==========================================");
+        System.out.println("           Edit Profile");
+        System.out.println("==========================================");
+        System.out.println("Current Information:");
+        System.out.println("Full Name:    " + currentUser.getFullName());
+        System.out.println("Email:        " + currentUser.getEmail());
+        System.out.println("Phone:        " + currentUser.getPhoneNumber());
+        System.out.println("\nNote: Username and User ID cannot be changed.");
+        System.out.println("Press Enter to keep current value, or type new value to update.");
+        System.out.println();
+
+        // Edit full name
+        System.out.print("New Full Name [" + currentUser.getFullName() + "]: ");
+        String newFullName = scanner.nextLine().trim();
+        if (newFullName.isEmpty()) {
+            newFullName = currentUser.getFullName();
+        }
+
+        // Edit email with validation
+        String newEmail;
+        while (true) {
+            System.out.print("New Email [" + currentUser.getEmail() + "]: ");
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty()) {
+                newEmail = currentUser.getEmail();
+                break;
+            } else if (isValidEmail(input)) {
+                newEmail = input;
+                break;
+            } else {
+                System.out.println("✗ Invalid email format. Please enter a valid email address.");
+            }
+        }
+
+        // Edit phone number with validation
+        String newPhoneNumber;
+        while (true) {
+            System.out.print("New Phone Number [" + currentUser.getPhoneNumber() + "]: ");
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty()) {
+                newPhoneNumber = currentUser.getPhoneNumber();
+                break;
+            } else if (isValidAustralianPhone(input)) {
+                newPhoneNumber = input;
+                break;
+            } else {
+                System.out.println("✗ Invalid Australian phone number. Please use format: 04XX XXX XXX or +61 4XX XXX XXX");
+            }
+        }
+
+        // Check if anything changed
+        boolean changed = !newFullName.equals(currentUser.getFullName()) ||
+                         !newEmail.equals(currentUser.getEmail()) ||
+                         !newPhoneNumber.equals(currentUser.getPhoneNumber());
+
+        if (!changed) {
+            System.out.println("\nNo changes made to profile.");
+            System.out.print("Press Enter to continue...");
+            scanner.nextLine();
+            return;
+        }
+
+        // Confirm changes
+        System.out.println("\n--- Confirm Changes ---");
+        System.out.println("Full Name:    " + newFullName);
+        System.out.println("Email:        " + newEmail);
+        System.out.println("Phone:        " + newPhoneNumber);
+        System.out.print("\nSave changes? (yes/no): ");
+        String confirm = scanner.nextLine().trim().toLowerCase();
+
+        if (!confirm.equals("yes") && !confirm.equals("y")) {
+            System.out.println("\nProfile update cancelled.");
+            System.out.print("Press Enter to continue...");
+            scanner.nextLine();
+            return;
+        }
+
+        // Update user in database
+        UserRepository userRepo = new UserRepository();
+        JSONObject updateData = new JSONObject();
+        updateData.put("email", newEmail);
+        updateData.put("phone_number", newPhoneNumber);
+        updateData.put("full_name", newFullName);
+
+        Request updateRequest = new Request(Schema.USERS.tableName())
+            .recordId(currentUser.getUserId())
+            .data(updateData);
+
+        Response response = internal.models.Database.getInstance().modify(updateRequest);
+
+        if (response.isSuccess()) {
+            // Update the current user object with new values
+            currentUser = new User(
+                currentUser.getUserId(),
+                currentUser.getUsername(),
+                newEmail,
+                newPhoneNumber,
+                newFullName,
+                currentUser.getUserType()
+            );
+            
+            System.out.println("\n✓ Profile updated successfully!");
+            System.out.println("Your changes are now active.");
+        } else {
+            System.out.println("\n✗ Failed to update profile: " + response.getMessage());
+        }
+
+        System.out.print("\nPress Enter to continue...");
         scanner.nextLine();
     }
 
@@ -428,6 +546,69 @@ public class MainUI {
      */
     public User getCurrentUser() {
         return currentUser;
+    }
+
+    /**
+     * Validate email format
+     * Checks for basic email pattern: username@domain.extension
+     * 
+     * @param email the email address to validate
+     * @return true if email format is valid, false otherwise
+     */
+    private boolean isValidEmail(String email) {
+        if (email == null || email.isEmpty()) {
+            return false;
+        }
+        // Simple email regex pattern
+        String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
+        return email.matches(emailRegex);
+    }
+
+    /**
+     * Validate Australian phone number format
+     * Accepts the following formats:
+     * - Mobile: 04XX XXX XXX (10 digits starting with 04)
+     * - Mobile with country code: +61 4XX XXX XXX
+     * - Allows spaces, hyphens, and parentheses
+     * 
+     * @param phoneNumber the phone number to validate
+     * @return true if phone number is valid Australian format, false otherwise
+     */
+    private boolean isValidAustralianPhone(String phoneNumber) {
+        if (phoneNumber == null || phoneNumber.isEmpty()) {
+            return false;
+        }
+        
+        // Remove common formatting characters
+        String cleaned = phoneNumber.replaceAll("[\\s\\-()]", "");
+        
+        // Check for Australian mobile numbers
+        // Format 1: 04XX XXX XXX (10 digits starting with 04)
+        if (cleaned.matches("^04\\d{8}$")) {
+            return true;
+        }
+        
+        // Format 2: +614XX XXX XXX (country code +61 followed by mobile without leading 0)
+        if (cleaned.matches("^\\+614\\d{8}$")) {
+            return true;
+        }
+        
+        // Format 3: 614XX XXX XXX (country code 61 followed by mobile without leading 0)
+        if (cleaned.matches("^614\\d{8}$")) {
+            return true;
+        }
+        
+        // Format 4: Australian landline numbers (02, 03, 07, 08 area codes)
+        if (cleaned.matches("^0[2378]\\d{8}$")) {
+            return true;
+        }
+        
+        // Format 5: Landline with country code
+        if (cleaned.matches("^\\+61[2378]\\d{8}$")) {
+            return true;
+        }
+        
+        return false;
     }
 }
 

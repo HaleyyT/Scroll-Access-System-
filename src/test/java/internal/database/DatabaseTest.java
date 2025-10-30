@@ -383,6 +383,133 @@ public class DatabaseTest {
     }
     
     /**
+     * Test Case 8: Cascading delete removes related records when a user is deleted
+     * Expected: Deleting a user should also delete associated passwords and scrolls
+     */
+    @Test
+    @DisplayName("Should cascade delete passwords and scrolls when a user is deleted")
+    void testCascadeDeleteUser() throws Exception {
+        // Arrange: Create database with user, password, and scrolls
+        Database db = createDatabaseInstance(dbDir.getAbsolutePath());
+        assertNotNull(db, "Database instance should not be null");
+        
+        // Create a user
+        JSONObject userData = new JSONObject()
+            .put("username", "testuser")
+            .put("email", "test@example.com")
+            .put("phone_number", "1234567890")
+            .put("full_name", "Test User")
+            .put("user_type", "customer");
+        
+        internal.query.Request createUserRequest = new internal.query.Request(Schema.USERS.tableName())
+            .recordId("1")
+            .data(userData);
+        internal.query.Response createUserResponse = db.write(createUserRequest);
+        assertTrue(createUserResponse.isSuccess(), "User creation should succeed");
+        
+        // Create a password for the user
+        JSONObject passwordData = new JSONObject()
+            .put("user_id", "1")
+            .put("hash", "hashed_password");
+        
+        internal.query.Request createPasswordRequest = new internal.query.Request(Schema.PASSWORDS.tableName())
+            .recordId("1")
+            .data(passwordData);
+        internal.query.Response createPasswordResponse = db.write(createPasswordRequest);
+        assertTrue(createPasswordResponse.isSuccess(), "Password creation should succeed");
+        
+        // Create scrolls for the user
+        JSONObject scroll1Data = new JSONObject()
+            .put("user_id", "1")
+            .put("scroll_name", "Scroll1")
+            .put("binary_path", "/path/to/scroll1")
+            .put("upload_date", "2024-01-01")
+            .put("download_count", 0);
+        
+        internal.query.Request createScroll1Request = new internal.query.Request(Schema.SCROLLS.tableName())
+            .recordId("scroll1")
+            .data(scroll1Data);
+        internal.query.Response createScroll1Response = db.write(createScroll1Request);
+        assertTrue(createScroll1Response.isSuccess(), "Scroll1 creation should succeed");
+        
+        JSONObject scroll2Data = new JSONObject()
+            .put("user_id", "1")
+            .put("scroll_name", "Scroll2")
+            .put("binary_path", "/path/to/scroll2")
+            .put("upload_date", "2024-01-02")
+            .put("download_count", 5);
+        
+        internal.query.Request createScroll2Request = new internal.query.Request(Schema.SCROLLS.tableName())
+            .recordId("scroll2")
+            .data(scroll2Data);
+        internal.query.Response createScroll2Response = db.write(createScroll2Request);
+        assertTrue(createScroll2Response.isSuccess(), "Scroll2 creation should succeed");
+        
+        // Create a scroll for a different user (should not be deleted)
+        JSONObject scroll3Data = new JSONObject()
+            .put("user_id", "2")
+            .put("scroll_name", "Scroll3")
+            .put("binary_path", "/path/to/scroll3")
+            .put("upload_date", "2024-01-03")
+            .put("download_count", 10);
+        
+        internal.query.Request createScroll3Request = new internal.query.Request(Schema.SCROLLS.tableName())
+            .recordId("scroll3")
+            .data(scroll3Data);
+        internal.query.Response createScroll3Response = db.write(createScroll3Request);
+        assertTrue(createScroll3Response.isSuccess(), "Scroll3 creation should succeed");
+        
+        // Verify records exist before deletion
+        internal.query.Request readUserRequest = new internal.query.Request(Schema.USERS.tableName());
+        internal.query.Response readUserResponse = db.read(readUserRequest);
+        assertTrue(readUserResponse.isSuccess(), "Should be able to read users");
+        JSONObject users = (JSONObject) readUserResponse.getData();
+        assertTrue(users.has("1"), "User 1 should exist");
+        
+        internal.query.Request readPasswordRequest = new internal.query.Request(Schema.PASSWORDS.tableName());
+        internal.query.Response readPasswordResponse = db.read(readPasswordRequest);
+        assertTrue(readPasswordResponse.isSuccess(), "Should be able to read passwords");
+        JSONObject passwords = (JSONObject) readPasswordResponse.getData();
+        assertTrue(passwords.has("1"), "Password for user 1 should exist");
+        
+        internal.query.Request readScrollsRequest = new internal.query.Request(Schema.SCROLLS.tableName());
+        internal.query.Response readScrollsResponse = db.read(readScrollsRequest);
+        assertTrue(readScrollsResponse.isSuccess(), "Should be able to read scrolls");
+        JSONObject scrolls = (JSONObject) readScrollsResponse.getData();
+        assertTrue(scrolls.has("scroll1"), "Scroll1 should exist");
+        assertTrue(scrolls.has("scroll2"), "Scroll2 should exist");
+        assertTrue(scrolls.has("scroll3"), "Scroll3 should exist");
+        
+        // Act: Delete the user
+        internal.query.Request deleteUserRequest = new internal.query.Request(Schema.USERS.tableName())
+            .recordId("1");
+        internal.query.Response deleteUserResponse = db.delete(deleteUserRequest);
+        assertTrue(deleteUserResponse.isSuccess(), "User deletion should succeed");
+        
+        // Assert: Verify user is deleted
+        internal.query.Response readUserAfterResponse = db.read(readUserRequest);
+        assertTrue(readUserAfterResponse.isSuccess(), "Should be able to read users table");
+        JSONObject usersAfter = (JSONObject) readUserAfterResponse.getData();
+        assertFalse(usersAfter.has("1"), "User 1 should be deleted");
+        
+        // Assert: Verify password is cascade deleted
+        internal.query.Response readPasswordAfterResponse = db.read(readPasswordRequest);
+        assertTrue(readPasswordAfterResponse.isSuccess(), "Should be able to read passwords table");
+        JSONObject passwordsAfter = (JSONObject) readPasswordAfterResponse.getData();
+        assertFalse(passwordsAfter.has("1"), "Password for user 1 should be cascade deleted");
+        
+        // Assert: Verify user's scrolls are cascade deleted
+        internal.query.Response readScrollsAfterResponse = db.read(readScrollsRequest);
+        assertTrue(readScrollsAfterResponse.isSuccess(), "Should be able to read scrolls table");
+        JSONObject scrollsAfter = (JSONObject) readScrollsAfterResponse.getData();
+        assertFalse(scrollsAfter.has("scroll1"), "Scroll1 should be cascade deleted");
+        assertFalse(scrollsAfter.has("scroll2"), "Scroll2 should be cascade deleted");
+        
+        // Assert: Verify other user's scroll is NOT deleted
+        assertTrue(scrollsAfter.has("scroll3"), "Scroll3 (belonging to user 2) should NOT be deleted");
+    }
+    
+    /**
      * Creates a Database instance with a custom database path
      * Uses reflection to access the private constructor
      */
