@@ -82,7 +82,7 @@ public class MainUITest {
     @Order(1)
     @DisplayName("Should display user name and type in header")
     void testDisplayHeader() {
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -108,9 +108,9 @@ public class MainUITest {
             "admin"
         );
         
-        String input = "4\n" +  // Admin Panel option
+        String input = "9\n" +  // Admin Panel option
                       "6\n" +   // Back from admin panel
-                      "3\n";    // Logout
+                      "8\n";    // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -127,7 +127,7 @@ public class MainUITest {
     @Order(3)
     @DisplayName("Should display main menu options")
     void testDisplayMenu() {
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -145,8 +145,8 @@ public class MainUITest {
     @DisplayName("Should handle invalid menu choice")
     void testInvalidMenuChoice() {
         String input = "invalid\n" +      // Invalid input
-                      "5\n" +             // Out of range
-                      "3\n";              // Valid logout
+                      "10\n" +            // Out of range
+                      "8\n";              // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -163,7 +163,7 @@ public class MainUITest {
     void testMenuChoiceMinBoundary() {
         String input = "1\n" +              // View Profile (min valid)
                       "\n" +               // Press enter to continue
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -178,7 +178,7 @@ public class MainUITest {
     @Order(6)
     @DisplayName("Should handle menu choice at maximum boundary")
     void testMenuChoiceMaxBoundary() {
-        String input = "3\n";               // Logout (max valid for regular user)
+        String input = "8\n";               // Logout (max valid for regular user)
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -197,7 +197,7 @@ public class MainUITest {
     void testViewProfile() {
         String input = "1\n" +              // View Profile
                       "\n" +               // Press enter to continue
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -229,7 +229,7 @@ public class MainUITest {
         
         String input = "1\n" +              // View Profile
                       "\n" +               // Press enter
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -251,7 +251,7 @@ public class MainUITest {
     void testReturnToMenuAfterProfile() {
         String input = "1\n" +              // View Profile
                       "\n" +               // Press enter to continue
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -269,7 +269,7 @@ public class MainUITest {
     @Order(10)
     @DisplayName("Should handle logout correctly")
     void testLogout() {
-        String input = "3\n";               // Logout
+        String input = "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -286,7 +286,7 @@ public class MainUITest {
     @Order(11)
     @DisplayName("Should display goodbye message with user's name on logout")
     void testLogoutGoodbyeMessage() {
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -325,7 +325,7 @@ public class MainUITest {
                       "\n" +               // Continue
                       "1\n" +              // View Profile again
                       "\n" +               // Continue
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -345,7 +345,7 @@ public class MainUITest {
         String input = "1\n\n" +            // View Profile + Continue
                       "1\n\n" +            // View Profile + Continue
                       "1\n\n" +            // View Profile + Continue
-                      "3\n";               // Logout
+                      "8\n";               // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -371,7 +371,7 @@ public class MainUITest {
             "customer"
         );
         
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(customerUser, mockAuthUI);
@@ -394,7 +394,7 @@ public class MainUITest {
             "seller"
         );
         
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(sellerUser, mockAuthUI);
@@ -421,7 +421,7 @@ public class MainUITest {
         
         String input = "1\n" +
                       "\n" +
-                      "3\n";  // Logout
+                      "8\n";  // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -445,7 +445,7 @@ public class MainUITest {
             "user"
         );
         
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(longNameUser, mockAuthUI);
@@ -461,7 +461,7 @@ public class MainUITest {
     void testEmptyInputHandling() {
         String input = "\n" +               // Empty line
                       "abc\n" +            // Invalid
-                      "3\n";               // Valid logout
+                      "8\n";               // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -477,7 +477,7 @@ public class MainUITest {
     @DisplayName("Should handle negative menu choice")
     void testNegativeMenuChoice() {
         String input = "-1\n" +             // Negative number
-                      "3\n";               // Valid logout
+                      "8\n";               // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -493,7 +493,7 @@ public class MainUITest {
     @DisplayName("Should handle zero menu choice")
     void testZeroMenuChoice() {
         String input = "0\n" +              // Zero
-                      "3\n";               // Valid logout
+                      "8\n";               // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -509,7 +509,7 @@ public class MainUITest {
     @DisplayName("Should handle very large menu choice")
     void testVeryLargeMenuChoice() {
         String input = "999999\n" +         // Very large number
-                      "3\n";               // Valid logout
+                      "8\n";               // Valid logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -526,7 +526,7 @@ public class MainUITest {
     @Order(23)
     @DisplayName("Should display proper header formatting")
     void testHeaderFormatting() {
-        String input = "3\n";  // Logout
+        String input = "8\n";  // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -541,7 +541,7 @@ public class MainUITest {
     @Order(24)
     @DisplayName("Should display user info in formatted sections")
     void testProfileFormatting() {
-        String input = "1\n\n3\n";  // View Profile, Press Enter, Logout
+        String input = "1\n\n8\n";  // View Profile, Press Enter, Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -560,7 +560,7 @@ public class MainUITest {
     @Order(25)
     @DisplayName("Should maintain consistent header display across views")
     void testConsistentHeaderDisplay() {
-        String input = "1\n\n1\n\n3\n";  // View Profile twice, then Logout
+        String input = "1\n\n1\n\n8\n";  // View Profile twice, then Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -584,7 +584,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // Navigate: 4(Admin Panel) -> 1(List users) -> 6(Back) -> 3(Logout)
-        String input = "4\n1\n6\n3\n";
+        String input = "9\n1\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -600,9 +600,9 @@ public class MainUITest {
     @DisplayName("Admin panel should add a user and set password")
     void testAdminAddUser() {
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
-        // 4(Admin) -> 2(Add) -> fields -> 6(Back) -> 3(Logout)
+        // 9(Admin) -> 2(Add) -> fields -> 6(Back) -> 8(Logout)
         StringBuilder sb = new StringBuilder();
-        sb.append("4\n");
+        sb.append("9\n");
         sb.append("2\n"); // Add user
         sb.append("\n");  // userId blank = auto
         sb.append("newuser\n");
@@ -612,7 +612,7 @@ public class MainUITest {
         sb.append("New User\n");
         sb.append("user\n");
         sb.append("6\n");
-        sb.append("3\n");  // Logout
+        sb.append("8\n");  // Logout
 
         System.setIn(new ByteArrayInputStream(sb.toString().getBytes()));
 
@@ -639,7 +639,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 3(Delete) -> 555 -> 6(Back) -> 3(Logout)
-        String input = "4\n3\n555\n6\n3\n";
+        String input = "9\n3\n555\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -660,7 +660,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 5(Toggle) -> id -> new type -> 6 -> 3
-        String input = "4\n5\n777\nadmin\n6\n3\n";
+        String input = "9\n5\n777\nadmin\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -681,7 +681,7 @@ public class MainUITest {
     void testAdminScrollStatsEmpty() {
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> Enter -> q(quit) -> 6(Back) -> 3(Logout)
-        String input = "4\n4\n\n\nq\n6\n3\n";
+        String input = "9\n4\n\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -701,7 +701,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nq\n6\n3\n";
+        String input = "9\n4\n\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -729,7 +729,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> n(next) -> p(prev) -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nn\np\nq\n6\n3\n";
+        String input = "9\n4\n\n\nn\np\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -754,7 +754,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> "java" search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\njava\n\nq\n6\n3\n";
+        String input = "9\n4\njava\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -781,7 +781,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> "alice" search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\nalice\n\nq\n6\n3\n";
+        String input = "9\n4\nalice\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -808,7 +808,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> "pdf" filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\npdf\nq\n6\n3\n";
+        String input = "9\n4\n\npdf\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -832,7 +832,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> "text" filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\ntext\nq\n6\n3\n";
+        String input = "9\n4\n\ntext\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -857,7 +857,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> "java" search -> "pdf" filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\njava\npdf\nq\n6\n3\n";
+        String input = "9\n4\njava\npdf\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -884,7 +884,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nq\n6\n3\n";
+        String input = "9\n4\n\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -913,7 +913,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> n(next) -> n(next) -> p(prev) -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nn\nn\np\nq\n6\n3\n";
+        String input = "9\n4\n\n\nn\nn\np\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -937,7 +937,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> n(next - should show already on last page) -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nn\nq\n6\n3\n";
+        String input = "9\n4\n\n\nn\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -960,7 +960,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> p(prev - should show already on first page) -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\np\nq\n6\n3\n";
+        String input = "9\n4\n\n\np\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -981,7 +981,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> x(invalid command) -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nx\nq\n6\n3\n";
+        String input = "9\n4\n\n\nx\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -1003,7 +1003,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> "nonexistent" search -> blank filter -> Enter -> 6(Back) -> 3(Logout)
-        String input = "4\n4\nnonexistent\n\n\n6\n3\n";
+        String input = "9\n4\nnonexistent\n\n\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -1025,7 +1025,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nq\n6\n3\n";
+        String input = "9\n4\n\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -1058,7 +1058,7 @@ public class MainUITest {
 
         User adminUser = new User("admin1", "admin", "admin@example.com", "0412345678", "Admin User", "admin");
         // 4(Admin) -> 4(Stats) -> blank search -> blank filter -> q(quit) -> 6(Back) -> 2(Logout)
-        String input = "4\n4\n\n\nq\n6\n3\n";
+        String input = "9\n4\n\n\nq\n6\n8\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         MainUI mainUI = new MainUI(adminUser, mockAuthUI);
@@ -1091,7 +1091,7 @@ public class MainUITest {
                       "0487654321\n" +   // New phone
                       "yes\n" +          // Confirm changes
                       "\n" +             // Press enter to continue
-                      "3\n";             // Logout
+                      "8\n";             // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1115,7 +1115,7 @@ public class MainUITest {
                       "\n" +      // Keep current email
                       "\n" +      // Keep current phone
                       "\n" +      // Press Enter to continue
-                      "3\n";      // Logout
+                      "8\n";      // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1140,7 +1140,7 @@ public class MainUITest {
                       "\n" +                // Keep phone
                       "yes\n" +             // Confirm
                       "\n" +                // Press enter
-                      "3\n";                // Logout
+                      "8\n";                // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1166,7 +1166,7 @@ public class MainUITest {
                       "0498765432\n" +      // Valid phone
                       "yes\n" +             // Confirm
                       "\n" +                // Press enter
-                      "3\n";                // Logout
+                      "8\n";                // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1191,7 +1191,7 @@ public class MainUITest {
                       "\n" +             // Keep phone
                       "no\n" +           // Don't confirm changes
                       "\n" +             // Press enter
-                      "3\n";             // Logout
+                      "8\n";             // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1214,7 +1214,7 @@ public class MainUITest {
                       "\n" +      // Keep email
                       "\n" +      // Keep phone
                       "\n" +      // Press Enter to continue (no changes made message)
-                      "3\n";      // Logout
+                      "8\n";      // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1243,7 +1243,7 @@ public class MainUITest {
                       "\n" +                      // Press enter
                       "1\n" +                     // View Profile
                       "\n" +                      // Press enter
-                      "3\n";                      // Logout
+                      "8\n";                      // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1273,7 +1273,7 @@ public class MainUITest {
                       "\n" +                        // Keep phone
                       "yes\n" +                     // Confirm
                       "\n" +                        // Press enter
-                      "3\n";                        // Logout
+                      "8\n";                        // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1296,7 +1296,7 @@ public class MainUITest {
                       "+61412345678\n" + // Valid phone with country code
                       "yes\n" +          // Confirm
                       "\n" +             // Press enter
-                      "3\n";             // Logout
+                      "8\n";             // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1319,7 +1319,7 @@ public class MainUITest {
                       "\n" +                // Keep phone
                       "yes\n" +             // Confirm
                       "\n" +                // Press enter
-                      "3\n";                // Logout
+                      "8\n";                // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1342,7 +1342,7 @@ public class MainUITest {
                       "0422222222\n" +      // New phone
                       "yes\n" +             // Confirm
                       "\n" +                // Press enter
-                      "3\n";                // Logout
+                      "8\n";                // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1369,7 +1369,7 @@ public class MainUITest {
                       "0298765432\n" +   // Sydney landline
                       "yes\n" +          // Confirm
                       "\n" +             // Press enter
-                      "3\n";             // Logout
+                      "8\n";             // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1394,7 +1394,7 @@ public class MainUITest {
                       "\n" +                // Press enter
                       "1\n" +               // View profile
                       "\n" +                // Press enter
-                      "3\n";                // Logout
+                      "8\n";                // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         MainUI mainUI = new MainUI(testUser, mockAuthUI);
@@ -1405,6 +1405,683 @@ public class MainUITest {
         assertTrue(output.contains("testuser"));
         assertTrue(output.contains("testid123"));
         assertTrue(output.contains("Different Name"));
+    }
+
+    // ==================== Scroll Management Tests ====================
+    
+    @Test
+    @Order(59)
+    @DisplayName("Should handle upload scroll with direct text input")
+    void testUploadScrollDirectText() {
+        String input = "4\n" +           // Choose Upload Scroll
+                      "Test Scroll\n" +  // Title
+                      "1\n" +            // Text type
+                      "1\n" +            // Direct input
+                      "Hello World\n" +  // Content
+                      "END\n" +          // End content
+                      "\n" +             // Continue
+                      "8\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Upload Scroll"));
+        assertTrue(output.contains("Scroll uploaded successfully"));
+    }
+    
+    @Test
+    @Order(60)
+    @DisplayName("Should reject upload with empty title")
+    void testUploadScrollEmptyTitle() {
+        String input = "4\n" +    // Choose Upload Scroll
+                      "\n" +      // Empty title
+                      "\n" +      // Continue
+                      "8\n";      // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Title cannot be empty"));
+    }
+    
+    @Test
+    @Order(61)
+    @DisplayName("Should reject upload with invalid content type choice")
+    void testUploadScrollInvalidType() {
+        String input = "4\n" +           // Choose Upload Scroll
+                      "Test Scroll\n" +  // Title
+                      "3\n" +            // Invalid type choice
+                      "\n" +             // Continue
+                      "8\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid content type choice"));
+    }
+    
+    @Test
+    @Order(62)
+    @DisplayName("Should reject direct input for PDF type")
+    void testUploadScrollDirectInputForPDF() {
+        String input = "4\n" +           // Choose Upload Scroll
+                      "Test PDF\n" +     // Title
+                      "2\n" +            // PDF type
+                      "1\n" +            // Direct input (invalid for PDF)
+                      "\n" +             // Continue
+                      "8\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Direct input is only available for text content"));
+    }
+    
+    @Test
+    @Order(63)
+    @DisplayName("Should handle upload from non-existent file")
+    void testUploadScrollNonExistentFile() {
+        String input = "4\n" +                    // Choose Upload Scroll
+                      "Test Scroll\n" +           // Title
+                      "1\n" +                     // Text type
+                      "2\n" +                     // Upload from file
+                      "nonexistent_file.txt\n" +  // Non-existent file
+                      "\n" +                      // Continue
+                      "8\n";                      // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("File not found"));
+    }
+    
+    @Test
+    @Order(64)
+    @DisplayName("Should display view my scrolls when user has no scrolls")
+    void testViewMyScrollsEmpty() {
+        String input = "6\n" +   // View My Scrolls
+                      "\n" +     // Continue
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("My Scrolls"));
+        assertTrue(output.contains("You have not uploaded any scrolls yet"));
+    }
+    
+    @Test
+    @Order(65)
+    @DisplayName("Should display user's scrolls in view my scrolls")
+    void testViewMyScrollsWithScrolls() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "My Test Scroll", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Test content".getBytes()
+        );
+        
+        String input = "6\n" +   // View My Scrolls
+                      "\n" +     // Continue
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("My Scrolls"));
+        assertTrue(output.contains("My Test Scroll"));
+        assertTrue(output.contains("Total: 1 scroll(s)"));
+    }
+    
+    @Test
+    @Order(66)
+    @DisplayName("Should handle download scroll with empty database")
+    void testDownloadScrollEmpty() {
+        String input = "5\n" +   // Download Scroll
+                      "\n" +     // Continue
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Download Scroll"));
+        assertTrue(output.contains("No scrolls available to download"));
+    }
+    
+    @Test
+    @Order(67)
+    @DisplayName("Should display scrolls in download menu")
+    void testDownloadScrollWithScrolls() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Downloadable Scroll", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Download me".getBytes()
+        );
+        
+        String input = "5\n" +   // Download Scroll
+                      "q\n" +    // Quit
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Download Scroll"));
+        assertTrue(output.contains("Downloadable Scroll"));
+        assertTrue(output.contains("download <number>"));
+    }
+    
+    @Test
+    @Order(68)
+    @DisplayName("Should handle pagination in download scroll")
+    void testDownloadScrollPagination() throws Exception {
+        // Upload multiple scrolls
+        for (int i = 1; i <= 12; i++) {
+            bootstrap.Bootstrap.scrollService().upload(
+                "Scroll " + i, 
+                testUser.getUserId(), 
+                "text/plain", 
+                ("Content " + i).getBytes()
+            );
+        }
+        
+        String input = "5\n" +   // Download Scroll
+                      "n\n" +    // Next page
+                      "p\n" +    // Previous page
+                      "q\n" +    // Quit
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("page 1 of 2") || output.contains("page 2 of 2"));
+    }
+    
+    @Test
+    @Order(69)
+    @DisplayName("Should handle edit/delete menu with no scrolls")
+    void testEditDeleteScrollsEmpty() {
+        String input = "7\n" +   // Edit/Delete My Scrolls
+                      "\n" +     // Continue
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit/Delete My Scrolls"));
+        assertTrue(output.contains("You have not uploaded any scrolls yet"));
+    }
+    
+    @Test
+    @Order(70)
+    @DisplayName("Should display scrolls in edit/delete menu")
+    void testEditDeleteScrollsWithScrolls() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Editable Scroll", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Edit me".getBytes()
+        );
+        
+        String input = "7\n" +   // Edit/Delete My Scrolls
+                      "q\n" +    // Quit
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit/Delete My Scrolls"));
+        assertTrue(output.contains("Editable Scroll"));
+        assertTrue(output.contains("edit <number>"));
+        assertTrue(output.contains("delete <number>"));
+    }
+    
+    @Test
+    @Order(71)
+    @DisplayName("Should handle delete scroll with confirmation")
+    void testDeleteScrollWithConfirmation() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Delete Me", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "To be deleted".getBytes()
+        );
+        
+        String input = "7\n" +      // Edit/Delete My Scrolls
+                      "delete 1\n" + // Delete first scroll
+                      "yes\n" +      // Confirm deletion
+                      "\n" +         // Continue
+                      "8\n";         // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Delete Scroll"));
+        assertTrue(output.contains("Scroll deleted successfully"));
+    }
+    
+    @Test
+    @Order(72)
+    @DisplayName("Should handle cancel delete scroll")
+    void testCancelDeleteScroll() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Keep Me", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Keep this".getBytes()
+        );
+        
+        String input = "7\n" +      // Edit/Delete My Scrolls
+                      "delete 1\n" + // Delete first scroll
+                      "no\n" +       // Cancel deletion
+                      "\n" +         // Continue
+                      "q\n" +        // Quit
+                      "8\n";         // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Deletion cancelled"));
+    }
+    
+    @Test
+    @Order(73)
+    @DisplayName("Should handle edit scroll title")
+    void testEditScrollTitle() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Old Title", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +       // Edit/Delete My Scrolls
+                      "edit 1\n" +    // Edit first scroll
+                      "1\n" +         // Change title
+                      "New Title\n" + // New title
+                      "\n" +          // Continue
+                      "q\n" +         // Quit
+                      "8\n";          // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit Scroll"));
+        assertTrue(output.contains("Title updated successfully"));
+    }
+    
+    @Test
+    @Order(74)
+    @DisplayName("Should reject edit scroll with empty title")
+    void testEditScrollEmptyTitle() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Original Title", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +    // Edit/Delete My Scrolls
+                      "edit 1\n" + // Edit first scroll
+                      "1\n" +      // Change title
+                      "\n" +       // Empty title
+                      "\n" +       // Continue
+                      "q\n" +      // Quit
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Title cannot be empty"));
+    }
+    
+    @Test
+    @Order(75)
+    @DisplayName("Should handle edit scroll type")
+    void testEditScrollType() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Type Change", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +    // Edit/Delete My Scrolls
+                      "edit 1\n" + // Edit first scroll
+                      "2\n" +      // Change type
+                      "2\n" +      // PDF type
+                      "\n" +       // Continue
+                      "q\n" +      // Quit
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Type updated successfully"));
+    }
+    
+    @Test
+    @Order(76)
+    @DisplayName("Should handle cancel edit scroll")
+    void testCancelEditScroll() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "No Change", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +    // Edit/Delete My Scrolls
+                      "edit 1\n" + // Edit first scroll
+                      "4\n" +      // Cancel
+                      "\n" +       // Continue
+                      "q\n" +      // Quit
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit cancelled"));
+    }
+    
+    @Test
+    @Order(77)
+    @DisplayName("Should handle invalid scroll number in edit/delete")
+    void testInvalidScrollNumberEditDelete() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Only One", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +      // Edit/Delete My Scrolls
+                      "delete 99\n" + // Invalid number
+                      "q\n" +        // Quit
+                      "8\n";         // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid scroll number"));
+    }
+    
+    @Test
+    @Order(78)
+    @DisplayName("Should handle pagination in edit/delete scrolls")
+    void testEditDeleteScrollsPagination() throws Exception {
+        // Upload multiple scrolls
+        for (int i = 1; i <= 12; i++) {
+            bootstrap.Bootstrap.scrollService().upload(
+                "Edit Scroll " + i, 
+                testUser.getUserId(), 
+                "text/plain", 
+                ("Content " + i).getBytes()
+            );
+        }
+        
+        String input = "7\n" +   // Edit/Delete My Scrolls
+                      "n\n" +    // Next page
+                      "p\n" +    // Previous page
+                      "q\n" +    // Quit
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("page") && (output.contains("of 2") || output.contains("of 1")));
+    }
+    
+    @Test
+    @Order(79)
+    @DisplayName("Should handle browse all scrolls menu")
+    void testBrowseAllScrolls() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Browse Me", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Browse content".getBytes()
+        );
+        
+        String input = "3\n" +     // Browse All Scrolls
+                      "\n" +       // Blank search
+                      "\n" +       // Blank type filter
+                      "q\n" +      // Quit
+                      "\n" +       // Continue
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Browse All Scrolls"));
+    }
+    
+    @Test
+    @Order(80)
+    @DisplayName("Should handle edit content with direct input")
+    void testEditScrollContentDirectInput() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Edit Content", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Old content".getBytes()
+        );
+        
+        String input = "7\n" +          // Edit/Delete My Scrolls
+                      "edit 1\n" +       // Edit first scroll
+                      "3\n" +            // Replace content
+                      "1\n" +            // Direct input
+                      "New content\n" +  // Content
+                      "END\n" +          // End content
+                      "\n" +             // Continue
+                      "q\n" +            // Quit
+                      "8\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Content updated successfully"));
+    }
+    
+    @Test
+    @Order(81)
+    @DisplayName("Should reject direct input for non-text scroll in edit")
+    void testEditScrollContentDirectInputForPDF() throws Exception {
+        // Upload a PDF scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "PDF Scroll", 
+            testUser.getUserId(), 
+            "application/pdf", 
+            "PDF content".getBytes()
+        );
+        
+        String input = "7\n" +    // Edit/Delete My Scrolls
+                      "edit 1\n" + // Edit first scroll
+                      "3\n" +      // Replace content
+                      "1\n" +      // Direct input (invalid for PDF)
+                      "\n" +       // Continue
+                      "q\n" +      // Quit
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Direct input is only available for text content"));
+    }
+    
+    @Test
+    @Order(82)
+    @DisplayName("Should handle unknown command in edit/delete menu")
+    void testEditDeleteUnknownCommand() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Command Test", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +      // Edit/Delete My Scrolls
+                      "invalid\n" +  // Unknown command
+                      "q\n" +        // Quit
+                      "8\n";         // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Unknown command"));
+    }
+    
+    @Test
+    @Order(83)
+    @DisplayName("Should handle invalid number format in edit command")
+    void testEditDeleteInvalidNumberFormat() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Number Test", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +        // Edit/Delete My Scrolls
+                      "edit abc\n" +   // Invalid number
+                      "q\n" +          // Quit
+                      "8\n";           // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid number format"));
+    }
+    
+    @Test
+    @Order(84)
+    @DisplayName("Should only show user's own scrolls in view my scrolls")
+    void testViewMyScrollsOnlyOwnScrolls() throws Exception {
+        // Upload scroll from test user
+        bootstrap.Bootstrap.scrollService().upload(
+            "My Scroll", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "My content".getBytes()
+        );
+        
+        // Upload scroll from different user
+        bootstrap.Bootstrap.scrollService().upload(
+            "Other Scroll", 
+            "otheruser", 
+            "text/plain", 
+            "Other content".getBytes()
+        );
+        
+        String input = "6\n" +   // View My Scrolls
+                      "\n" +     // Continue
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("My Scroll"));
+        assertFalse(output.contains("Other Scroll"));
+        assertTrue(output.contains("Total: 1 scroll(s)"));
+    }
+    
+    @Test
+    @Order(85)
+    @DisplayName("Should only allow editing own scrolls")
+    void testEditDeleteOnlyOwnScrolls() throws Exception {
+        // Upload scroll from test user
+        bootstrap.Bootstrap.scrollService().upload(
+            "My Scroll", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "My content".getBytes()
+        );
+        
+        // Upload scroll from different user
+        bootstrap.Bootstrap.scrollService().upload(
+            "Other Scroll", 
+            "otheruser", 
+            "text/plain", 
+            "Other content".getBytes()
+        );
+        
+        String input = "7\n" +   // Edit/Delete My Scrolls
+                      "q\n" +    // Quit
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("My Scroll"));
+        assertFalse(output.contains("Other Scroll"));
     }
 
     private void deleteDirectory(File directory) {

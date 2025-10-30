@@ -70,6 +70,16 @@ public class ScrollService {
       return repo.listAll();
     }
 
+    /**
+     * Delete a scroll by its ID.
+     *
+     * @param id scroll identifier
+     * @return true if the scroll was deleted, false otherwise
+     */
+    public boolean delete(ScrollId id) {
+      return repo.delete(id);
+    }
+
 
     /** High-level list with optional search/filter/sort + paging. */
     public Page<FileRow> list(String search, String ownerFilter, String mimePrefix,

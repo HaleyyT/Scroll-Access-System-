@@ -6,6 +6,10 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import org.json.JSONTokener;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.ArrayList;
 
 import internal.models.schemas.User;
 import internal.models.Schema;
@@ -13,6 +17,10 @@ import internal.query.Request;
 import internal.query.Response;
 import auth.repository.UserRepository;
 import auth.repository.PasswordRepository;
+import scroll.service.ScrollService;
+import scroll.model.ScrollId;
+import scroll.model.Scroll;
+import bootstrap.Bootstrap;
 
 /**
  * Main UI displayed after successful login
@@ -45,14 +53,19 @@ public class MainUI {
             displayHeader();
             displayMenu();
 
-            int max = isAdmin() ? 4 : 3;
+            int max = isAdmin() ? 9 : 8;
             int choice = getMenuChoice(1, max);
 
             switch (choice) {
                 case 1 -> handleViewProfile();
                 case 2 -> handleEditProfile();
-                case 3 -> { handleLogout(); running = false; }
-                case 4 -> { if (isAdmin()) handleAdminPanel(); }
+                case 3 -> handleBrowseScrolls();
+                case 4 -> handleUploadScroll();
+                case 5 -> handleDownloadScroll();
+                case 6 -> handleViewMyScrolls();
+                case 7 -> handleEditMyScroll();
+                case 8 -> { handleLogout(); running = false; }
+                case 9 -> { if (isAdmin()) handleAdminPanel(); }
             }
         }
     }
@@ -88,18 +101,15 @@ public class MainUI {
         System.out.println("--------------------------");
         System.out.println("1. View Profile");
         System.out.println("2. Edit Profile");
-        System.out.println("3. Logout");
-
-        
-        // TODO: Future menu items to be added here
-        // System.out.println("4. Browse Scrolls");
-        // System.out.println("5. Upload Scroll");
-        // System.out.println("6. Download Scroll");
-
-        // }
+        System.out.println("3. Browse All Scrolls");
+        System.out.println("4. Upload Scroll");
+        System.out.println("5. Download Scroll");
+        System.out.println("6. View My Scrolls");
+        System.out.println("7. Edit/Delete My Scrolls");
+        System.out.println("8. Logout");
         
         if (isAdmin()) {
-            System.out.println("4. Admin Panel");
+            System.out.println("9. Admin Panel");
         }
         System.out.print("\nPlease select an option: ");
     }
@@ -235,6 +245,647 @@ public class MainUI {
             System.out.println("\n✗ Failed to update profile: " + response.getMessage());
         }
 
+        System.out.print("\nPress Enter to continue...");
+        scanner.nextLine();
+    }
+
+    /**
+     * Handle browsing all scrolls (similar to guest view)
+     */
+    private void handleBrowseScrolls() {
+        System.out.println("\n==========================================");
+        System.out.println("          Browse All Scrolls");
+        System.out.println("==========================================");
+        
+        try {
+            GuestViewScroll.showTable();
+            System.out.println("\nYou can now search and filter scrolls.");
+            GuestViewScroll.searchAndFilter();
+        } catch (Exception e) {
+            System.out.println("\n✗ Error accessing scroll database: " + e.getMessage());
+        }
+        
+        System.out.println("\nReturning to main menu...");
+        System.out.print("Press Enter to continue...");
+        scanner.nextLine();
+    }
+
+    /**
+     * Handle uploading a new scroll
+     */
+    private void handleUploadScroll() {
+        System.out.println("\n==========================================");
+        System.out.println("           Upload Scroll");
+        System.out.println("==========================================");
+        
+        System.out.print("Scroll Title: ");
+        String title = scanner.nextLine().trim();
+        
+        if (title.isEmpty()) {
+            System.out.println("\n✗ Title cannot be empty.");
+            System.out.print("Press Enter to continue...");
+            scanner.nextLine();
+            return;
+        }
+        
+        System.out.println("\nSelect Content Type:");
+        System.out.println("1. Text (text/plain)");
+        System.out.println("2. PDF (application/pdf)");
+        System.out.print("Choice: ");
+        String typeChoice = scanner.nextLine().trim();
+        
+        String mimeType;
+        if (typeChoice.equals("1")) {
+            mimeType = "text/plain";
+        } else if (typeChoice.equals("2")) {
+            mimeType = "application/pdf";
+        } else {
+            System.out.println("\n✗ Invalid content type choice.");
+            System.out.print("Press Enter to continue...");
+            scanner.nextLine();
+            return;
+        }
+        
+        System.out.println("\nChoose input method:");
+        System.out.println("1. Enter content directly (text only)");
+        System.out.println("2. Upload from file");
+        System.out.print("Choice: ");
+        String inputChoice = scanner.nextLine().trim();
+        
+        byte[] content;
+        
+        if (inputChoice.equals("1")) {
+            if (!mimeType.equals("text/plain")) {
+                System.out.println("\n✗ Direct input is only available for text content.");
+                System.out.print("Press Enter to continue...");
+                scanner.nextLine();
+                return;
+            }
+            
+            System.out.println("\nEnter your content (type 'END' on a new line to finish):");
+            StringBuilder contentBuilder = new StringBuilder();
+            while (true) {
+                String line = scanner.nextLine();
+                if (line.equals("END")) {
+                    break;
+                }
+                contentBuilder.append(line).append("\n");
+            }
+            content = contentBuilder.toString().getBytes();
+        } else if (inputChoice.equals("2")) {
+            System.out.print("Enter file path: ");
+            String filePath = scanner.nextLine().trim();
+            
+            try {
+                Path path = Path.of(filePath);
+                if (!Files.exists(path)) {
+                    System.out.println("\n✗ File not found: " + filePath);
+                    System.out.print("Press Enter to continue...");
+                    scanner.nextLine();
+                    return;
+                }
+                content = Files.readAllBytes(path);
+            } catch (IOException e) {
+                System.out.println("\n✗ Error reading file: " + e.getMessage());
+                System.out.print("Press Enter to continue...");
+                scanner.nextLine();
+                return;
+            }
+        } else {
+            System.out.println("\n✗ Invalid input method choice.");
+            System.out.print("Press Enter to continue...");
+            scanner.nextLine();
+            return;
+        }
+        
+        // Upload the scroll
+        try {
+            ScrollService scrollService = Bootstrap.scrollService();
+            ScrollId scrollId = scrollService.upload(title, currentUser.getUserId(), mimeType, content);
+            System.out.println("\n✓ Scroll uploaded successfully!");
+            System.out.println("Scroll ID: " + scrollId.value());
+            System.out.println("Title: " + title);
+            System.out.println("Type: " + mimeType);
+            System.out.println("Size: " + content.length + " bytes");
+        } catch (IllegalArgumentException e) {
+            String errorMsg = switch (e.getMessage()) {
+                case "bad_title" -> "Invalid title";
+                case "bad_owner" -> "Invalid owner ID";
+                case "unsupported_type" -> "Unsupported content type. Only text/plain and application/pdf are supported.";
+                case "empty_content" -> "Content cannot be empty";
+                case "too_large" -> "File too large. Maximum size is 1 MB.";
+                default -> e.getMessage();
+            };
+            System.out.println("\n✗ Upload failed: " + errorMsg);
+        } catch (Exception e) {
+            System.out.println("\n✗ Upload failed: " + e.getMessage());
+        }
+        
+        System.out.print("\nPress Enter to continue...");
+        scanner.nextLine();
+    }
+
+    /**
+     * Handle downloading a scroll to local filesystem
+     */
+    private void handleDownloadScroll() {
+        System.out.println("\n==========================================");
+        System.out.println("          Download Scroll");
+        System.out.println("==========================================");
+        
+        try {
+            ScrollService scrollService = Bootstrap.scrollService();
+            List<Scroll> allScrolls = scrollService.list();
+            
+            if (allScrolls.isEmpty()) {
+                System.out.println("No scrolls available to download.");
+                System.out.print("\nPress Enter to continue...");
+                scanner.nextLine();
+                return;
+            }
+            
+            // Pagination
+            int pageSize = 10;
+            int currentPage = 0;
+            int totalPages = (int) Math.ceil((double) allScrolls.size() / pageSize);
+            
+            boolean browsing = true;
+            while (browsing) {
+                // Display current page
+                int startIdx = currentPage * pageSize;
+                int endIdx = Math.min(startIdx + pageSize, allScrolls.size());
+                
+                System.out.println("\n" + "=".repeat(120));
+                System.out.printf("%-5s | %-36s | %-25s | %-15s | %-12s | %-10s%n", 
+                    "No.", "ID", "Title", "Owner", "Type", "Size");
+                System.out.println("=".repeat(120));
+                
+                for (int i = startIdx; i < endIdx; i++) {
+                    Scroll scroll = allScrolls.get(i);
+                    String id = scroll.id().value();
+                    String title = scroll.title();
+                    String owner = scroll.ownerId();
+                    String type = scroll.type();
+                    
+                    if (id.length() > 36) id = id.substring(0, 33) + "...";
+                    if (title.length() > 25) title = title.substring(0, 22) + "...";
+                    if (owner.length() > 15) owner = owner.substring(0, 12) + "...";
+                    if (type.length() > 12) type = type.substring(0, 9) + "...";
+                    
+                    System.out.printf("%-5d | %-36s | %-25s | %-15s | %-12s | %-10d%n",
+                        i + 1, id, title, owner, type, scroll.sizeBytes());
+                }
+                
+                System.out.println("=".repeat(120));
+                System.out.printf("\nShowing %d-%d of %d scrolls (page %d of %d)%n",
+                    startIdx + 1, endIdx, allScrolls.size(), currentPage + 1, totalPages);
+                
+                System.out.println("\nCOMMANDS:");
+                System.out.println("  download <number> - Download scroll by number");
+                System.out.println("  n                 - Next page");
+                System.out.println("  p                 - Previous page");
+                System.out.println("  q                 - Quit to main menu");
+                System.out.print("\n> ");
+                
+                String cmd = scanner.nextLine().trim().toLowerCase();
+                
+                if (cmd.equals("q")) {
+                    browsing = false;
+                } else if (cmd.equals("n")) {
+                    if (currentPage < totalPages - 1) {
+                        currentPage++;
+                    } else {
+                        System.out.println("Already on last page.");
+                    }
+                } else if (cmd.equals("p")) {
+                    if (currentPage > 0) {
+                        currentPage--;
+                    } else {
+                        System.out.println("Already on first page.");
+                    }
+                } else if (cmd.startsWith("download ")) {
+                    try {
+                        int num = Integer.parseInt(cmd.substring(9).trim());
+                        if (num >= 1 && num <= allScrolls.size()) {
+                            downloadScrollToFile(allScrolls.get(num - 1));
+                        } else {
+                            System.out.println("Invalid scroll number.");
+                        }
+                    } catch (NumberFormatException e) {
+                        System.out.println("Invalid number format.");
+                    }
+                } else {
+                    System.out.println("Unknown command.");
+                }
+            }
+            
+        } catch (Exception e) {
+            System.out.println("\n✗ Error: " + e.getMessage());
+        }
+        
+        System.out.println("\nReturning to main menu...");
+    }
+
+    /**
+     * Download a specific scroll to a file
+     */
+    private void downloadScrollToFile(Scroll scroll) {
+        System.out.println("\n========== Download Scroll ==========");
+        System.out.println("ID:    " + scroll.id().value());
+        System.out.println("Title: " + scroll.title());
+        System.out.println("Owner: " + scroll.ownerId());
+        System.out.println("Type:  " + scroll.type());
+        System.out.println("Size:  " + scroll.sizeBytes() + " bytes");
+        
+        // Suggest a filename based on title and type
+        String extension = scroll.type().equals("text/plain") ? ".txt" : ".pdf";
+        String suggestedFilename = scroll.title().replaceAll("[^a-zA-Z0-9.-]", "_") + extension;
+        
+        System.out.println("\nSuggested filename: " + suggestedFilename);
+        System.out.print("Enter download path (or press Enter to use suggested name): ");
+        String filePath = scanner.nextLine().trim();
+        
+        if (filePath.isEmpty()) {
+            filePath = suggestedFilename;
+        }
+        
+        try {
+            ScrollService scrollService = Bootstrap.scrollService();
+            Scroll fullScroll = scrollService.download(scroll.id());
+            
+            Path outputPath = Path.of(filePath);
+            Files.write(outputPath, fullScroll.content());
+            
+            System.out.println("\n✓ Scroll downloaded successfully!");
+            System.out.println("Saved to: " + outputPath.toAbsolutePath());
+            System.out.println("File size: " + fullScroll.content().length + " bytes");
+            
+        } catch (IOException e) {
+            System.out.println("\n✗ Error saving file: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("\n✗ Error downloading scroll: " + e.getMessage());
+        }
+        
+        System.out.print("\nPress Enter to continue...");
+        scanner.nextLine();
+    }
+
+    /**
+     * Handle viewing only the current user's scrolls
+     */
+    private void handleViewMyScrolls() {
+        System.out.println("\n==========================================");
+        System.out.println("           My Scrolls");
+        System.out.println("==========================================");
+        
+        try {
+            ScrollService scrollService = Bootstrap.scrollService();
+            List<Scroll> allScrolls = scrollService.list();
+            
+            // Filter to only show current user's scrolls
+            List<Scroll> myScrolls = allScrolls.stream()
+                .filter(s -> s.ownerId().equals(currentUser.getUserId()))
+                .toList();
+            
+            if (myScrolls.isEmpty()) {
+                System.out.println("You have not uploaded any scrolls yet.");
+                System.out.print("\nPress Enter to continue...");
+                scanner.nextLine();
+                return;
+            }
+            
+            // Display scrolls
+            System.out.println("\nYour Scrolls:");
+            System.out.println("=".repeat(100));
+            System.out.printf("%-5s | %-36s | %-25s | %-12s | %-10s%n", 
+                "No.", "ID", "Title", "Type", "Size");
+            System.out.println("=".repeat(100));
+            
+            for (int i = 0; i < myScrolls.size(); i++) {
+                Scroll scroll = myScrolls.get(i);
+                String id = scroll.id().value();
+                String title = scroll.title();
+                String type = scroll.type();
+                
+                if (id.length() > 36) id = id.substring(0, 33) + "...";
+                if (title.length() > 25) title = title.substring(0, 22) + "...";
+                if (type.length() > 12) type = type.substring(0, 9) + "...";
+                
+                System.out.printf("%-5d | %-36s | %-25s | %-12s | %-10d%n",
+                    i + 1, id, title, type, scroll.sizeBytes());
+            }
+            System.out.println("=".repeat(100));
+            System.out.println("\nTotal: " + myScrolls.size() + " scroll(s)");
+            
+        } catch (Exception e) {
+            System.out.println("\n✗ Error loading scrolls: " + e.getMessage());
+        }
+        
+        System.out.print("\nPress Enter to continue...");
+        scanner.nextLine();
+    }
+
+    /**
+     * Handle editing or deleting user's own scrolls
+     */
+    private void handleEditMyScroll() {
+        System.out.println("\n==========================================");
+        System.out.println("        Edit/Delete My Scrolls");
+        System.out.println("==========================================");
+        
+        try {
+            ScrollService scrollService = Bootstrap.scrollService();
+            List<Scroll> allScrolls = scrollService.list();
+            
+            // Filter to only show current user's scrolls
+            List<Scroll> myScrolls = allScrolls.stream()
+                .filter(s -> s.ownerId().equals(currentUser.getUserId()))
+                .toList();
+            
+            if (myScrolls.isEmpty()) {
+                System.out.println("You have not uploaded any scrolls yet.");
+                System.out.print("\nPress Enter to continue...");
+                scanner.nextLine();
+                return;
+            }
+            
+            // Pagination
+            int pageSize = 10;
+            int currentPage = 0;
+            int totalPages = (int) Math.ceil((double) myScrolls.size() / pageSize);
+            
+            boolean managing = true;
+            while (managing) {
+                // Display current page
+                int startIdx = currentPage * pageSize;
+                int endIdx = Math.min(startIdx + pageSize, myScrolls.size());
+                
+                System.out.println("\n" + "=".repeat(110));
+                System.out.printf("%-5s | %-36s | %-25s | %-12s | %-10s | %-15s%n", 
+                    "No.", "ID", "Title", "Type", "Size", "Uploaded");
+                System.out.println("=".repeat(110));
+                
+                for (int i = startIdx; i < endIdx; i++) {
+                    Scroll scroll = myScrolls.get(i);
+                    String id = scroll.id().value();
+                    String title = scroll.title();
+                    String type = scroll.type();
+                    String uploaded = scroll.uploadedAt().toString().substring(0, 10);
+                    
+                    if (id.length() > 36) id = id.substring(0, 33) + "...";
+                    if (title.length() > 25) title = title.substring(0, 22) + "...";
+                    if (type.length() > 12) type = type.substring(0, 9) + "...";
+                    
+                    System.out.printf("%-5d | %-36s | %-25s | %-12s | %-10d | %-15s%n",
+                        i + 1, id, title, type, scroll.sizeBytes(), uploaded);
+                }
+                
+                System.out.println("=".repeat(110));
+                System.out.printf("\nShowing %d-%d of %d scrolls (page %d of %d)%n",
+                    startIdx + 1, endIdx, myScrolls.size(), currentPage + 1, totalPages);
+                
+                System.out.println("\nCOMMANDS:");
+                System.out.println("  edit <number>   - Edit scroll by number");
+                System.out.println("  delete <number> - Delete scroll by number");
+                System.out.println("  n               - Next page");
+                System.out.println("  p               - Previous page");
+                System.out.println("  q               - Quit to main menu");
+                System.out.print("\n> ");
+                
+                String cmd = scanner.nextLine().trim().toLowerCase();
+                
+                if (cmd.equals("q")) {
+                    managing = false;
+                } else if (cmd.equals("n")) {
+                    if (currentPage < totalPages - 1) {
+                        currentPage++;
+                    } else {
+                        System.out.println("Already on last page.");
+                    }
+                } else if (cmd.equals("p")) {
+                    if (currentPage > 0) {
+                        currentPage--;
+                    } else {
+                        System.out.println("Already on first page.");
+                    }
+                } else if (cmd.startsWith("edit ")) {
+                    try {
+                        int num = Integer.parseInt(cmd.substring(5).trim());
+                        if (num >= 1 && num <= myScrolls.size()) {
+                            editScroll(myScrolls.get(num - 1));
+                            // Reload scrolls after edit
+                            allScrolls = scrollService.list();
+                            myScrolls = allScrolls.stream()
+                                .filter(s -> s.ownerId().equals(currentUser.getUserId()))
+                                .toList();
+                            totalPages = (int) Math.ceil((double) myScrolls.size() / pageSize);
+                        } else {
+                            System.out.println("Invalid scroll number.");
+                        }
+                    } catch (NumberFormatException e) {
+                        System.out.println("Invalid number format.");
+                    }
+                } else if (cmd.startsWith("delete ")) {
+                    try {
+                        int num = Integer.parseInt(cmd.substring(7).trim());
+                        if (num >= 1 && num <= myScrolls.size()) {
+                            deleteScroll(myScrolls.get(num - 1));
+                            // Reload scrolls after delete
+                            allScrolls = scrollService.list();
+                            myScrolls = allScrolls.stream()
+                                .filter(s -> s.ownerId().equals(currentUser.getUserId()))
+                                .toList();
+                            if (myScrolls.isEmpty()) {
+                                System.out.println("\nYou have no more scrolls.");
+                                managing = false;
+                            } else {
+                                totalPages = (int) Math.ceil((double) myScrolls.size() / pageSize);
+                                // Adjust current page if needed
+                                if (currentPage >= totalPages) {
+                                    currentPage = Math.max(0, totalPages - 1);
+                                }
+                            }
+                        } else {
+                            System.out.println("Invalid scroll number.");
+                        }
+                    } catch (NumberFormatException e) {
+                        System.out.println("Invalid number format.");
+                    }
+                } else {
+                    System.out.println("Unknown command.");
+                }
+            }
+            
+        } catch (Exception e) {
+            System.out.println("\n✗ Error: " + e.getMessage());
+        }
+        
+        System.out.println("\nReturning to main menu...");
+    }
+
+    /**
+     * Edit a specific scroll
+     */
+    private void editScroll(Scroll scroll) {
+        System.out.println("\n========== Edit Scroll ==========");
+        System.out.println("ID:    " + scroll.id().value());
+        System.out.println("Title: " + scroll.title());
+        System.out.println("Type:  " + scroll.type());
+        System.out.println("Size:  " + scroll.sizeBytes() + " bytes");
+        
+        System.out.println("\nWhat would you like to edit?");
+        System.out.println("1. Change title only");
+        System.out.println("2. Change type only");
+        System.out.println("3. Replace content (upload new file)");
+        System.out.println("4. Cancel");
+        System.out.print("Choice: ");
+        
+        String choice = scanner.nextLine().trim();
+        
+        try {
+            ScrollService scrollService = Bootstrap.scrollService();
+            
+            if (choice.equals("1")) {
+                // Change title
+                System.out.print("New title: ");
+                String newTitle = scanner.nextLine().trim();
+                
+                if (newTitle.isEmpty()) {
+                    System.out.println("✗ Title cannot be empty.");
+                    return;
+                }
+                
+                // Delete old scroll and create new one with same content
+                Scroll oldScroll = scrollService.download(scroll.id());
+                scrollService.delete(scroll.id());
+                scrollService.upload(newTitle, currentUser.getUserId(), scroll.type(), oldScroll.content());
+                
+                System.out.println("✓ Title updated successfully!");
+                
+            } else if (choice.equals("2")) {
+                // Change type
+                System.out.println("Select new type:");
+                System.out.println("1. Text (text/plain)");
+                System.out.println("2. PDF (application/pdf)");
+                System.out.print("Choice: ");
+                String typeChoice = scanner.nextLine().trim();
+                
+                String newType;
+                if (typeChoice.equals("1")) {
+                    newType = "text/plain";
+                } else if (typeChoice.equals("2")) {
+                    newType = "application/pdf";
+                } else {
+                    System.out.println("✗ Invalid type choice.");
+                    return;
+                }
+                
+                // Delete old scroll and create new one with new type
+                Scroll oldScroll = scrollService.download(scroll.id());
+                scrollService.delete(scroll.id());
+                scrollService.upload(scroll.title(), currentUser.getUserId(), newType, oldScroll.content());
+                
+                System.out.println("✓ Type updated successfully!");
+                
+            } else if (choice.equals("3")) {
+                // Replace content
+                System.out.println("\nChoose input method:");
+                System.out.println("1. Enter content directly (text only)");
+                System.out.println("2. Upload from file");
+                System.out.print("Choice: ");
+                String inputChoice = scanner.nextLine().trim();
+                
+                byte[] newContent;
+                
+                if (inputChoice.equals("1")) {
+                    if (!scroll.type().equals("text/plain")) {
+                        System.out.println("✗ Direct input is only available for text content.");
+                        return;
+                    }
+                    
+                    System.out.println("\nEnter your content (type 'END' on a new line to finish):");
+                    StringBuilder contentBuilder = new StringBuilder();
+                    while (true) {
+                        String line = scanner.nextLine();
+                        if (line.equals("END")) {
+                            break;
+                        }
+                        contentBuilder.append(line).append("\n");
+                    }
+                    newContent = contentBuilder.toString().getBytes();
+                } else if (inputChoice.equals("2")) {
+                    System.out.print("Enter file path: ");
+                    String filePath = scanner.nextLine().trim();
+                    
+                    try {
+                        Path path = Path.of(filePath);
+                        if (!Files.exists(path)) {
+                            System.out.println("✗ File not found: " + filePath);
+                            return;
+                        }
+                        newContent = Files.readAllBytes(path);
+                    } catch (IOException e) {
+                        System.out.println("✗ Error reading file: " + e.getMessage());
+                        return;
+                    }
+                } else {
+                    System.out.println("✗ Invalid input method choice.");
+                    return;
+                }
+                
+                // Delete old scroll and create new one with new content
+                scrollService.delete(scroll.id());
+                scrollService.upload(scroll.title(), currentUser.getUserId(), scroll.type(), newContent);
+                
+                System.out.println("✓ Content updated successfully!");
+                
+            } else if (choice.equals("4")) {
+                System.out.println("Edit cancelled.");
+                return;
+            } else {
+                System.out.println("✗ Invalid choice.");
+                return;
+            }
+            
+        } catch (Exception e) {
+            System.out.println("✗ Error updating scroll: " + e.getMessage());
+        }
+        
+        System.out.print("\nPress Enter to continue...");
+        scanner.nextLine();
+    }
+
+    /**
+     * Delete a specific scroll
+     */
+    private void deleteScroll(Scroll scroll) {
+        System.out.println("\n========== Delete Scroll ==========");
+        System.out.println("ID:    " + scroll.id().value());
+        System.out.println("Title: " + scroll.title());
+        System.out.println("Type:  " + scroll.type());
+        System.out.println("Size:  " + scroll.sizeBytes() + " bytes");
+        
+        System.out.print("\nAre you sure you want to delete this scroll? (yes/no): ");
+        String confirm = scanner.nextLine().trim().toLowerCase();
+        
+        if (!confirm.equals("yes") && !confirm.equals("y")) {
+            System.out.println("Deletion cancelled.");
+            return;
+        }
+        
+        try {
+            ScrollService scrollService = Bootstrap.scrollService();
+            boolean success = scrollService.delete(scroll.id());
+            
+            if (success) {
+                System.out.println("✓ Scroll deleted successfully!");
+            } else {
+                System.out.println("✗ Failed to delete scroll.");
+            }
+        } catch (Exception e) {
+            System.out.println("✗ Error deleting scroll: " + e.getMessage());
+        }
+        
         System.out.print("\nPress Enter to continue...");
         scanner.nextLine();
     }
