@@ -173,6 +173,25 @@ public class AuthUI {
                 System.out.println("Please try again.");
                 return;
             }
+            
+            // Immediately validate that the custom ID is not already taken
+            Request checkRequest = new Request(Schema.USERS.tableName());
+            Response checkResponse = db.read(checkRequest);
+            
+            if (checkResponse.isSuccess() && checkResponse.getData() instanceof JSONObject) {
+                JSONObject allUsers = (JSONObject) checkResponse.getData();
+                if (allUsers.has(userId)) {
+                    System.out.println("\n✗ User ID '" + userId + "' is already taken.");
+                    System.out.println("Please try again with a different ID.");
+                    return;
+                }
+            } else {
+                System.out.println("\n✗ Error checking user ID: " + checkResponse.getMessage());
+                System.out.println("Please try again.");
+                return;
+            }
+            
+            System.out.println("✓ User ID '" + userId + "' is available.");
         } else {
             // Auto-generate ID by finding the largest integer ID and incrementing
             Request request = new Request(Schema.USERS.tableName());
