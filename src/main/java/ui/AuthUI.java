@@ -228,6 +228,10 @@ public class AuthUI {
 
         System.out.print("Password: ");
         String password = readPassword();
+        while (password.length() < 8) {
+            System.out.print("Password must be at least 8 characters long. Please enter a password: ");
+            password = readPassword();
+        }
 
         // Email with validation
         String email;
