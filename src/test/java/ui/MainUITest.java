@@ -286,7 +286,7 @@ public class MainUITest {
     @Order(11)
     @DisplayName("Should display goodbye message with user's name on logout")
     void testLogoutGoodbyeMessage() {
-        String input = "2\n";
+        String input = "3\n";  // Logout
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
@@ -1210,9 +1210,10 @@ public class MainUITest {
         userRepo.saveUser(testUser);
         
         String input = "2\n" +    // Choose Edit Profile
-                      "\n" +      // Keep all
-                      "\n" +
-                      "\n" +
+                      "\n" +      // Keep full name
+                      "\n" +      // Keep email
+                      "\n" +      // Keep phone
+                      "\n" +      // Press Enter to continue (no changes made message)
                       "3\n";      // Logout
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
