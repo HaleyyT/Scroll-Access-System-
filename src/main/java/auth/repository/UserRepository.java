@@ -40,16 +40,19 @@ public class UserRepository {
     public User findByUsername(String username) {
         JSONObject users = readUsers();
         for (String userId : users.keySet()) {
-            JSONObject userData = users.getJSONObject(userId);
-            if (userData.getString("username").equals(username)) {
-                return new User(
-                    userId,
-                    userData.getString("username"),
-                    userData.optString("email", ""),
-                    userData.optString("phone_number", ""),
-                    userData.optString("full_name", ""),
-                    userData.optString("user_type", "")
-                );
+            try {
+                JSONObject userData = users.getJSONObject(userId);
+                String userUsername = userData.optString("username", null);
+                if (userUsername != null && userUsername.equals(username)) {
+                    return new User(
+                        userId,
+                        userUsername,
+                        userData.optString("email", ""),
+                        userData.optString("phone_number", ""),
+                        userData.optString("full_name", ""),
+                        userData.optString("user_type", "")
+                    );
+                }
             }
         }
         return null;
@@ -71,6 +74,10 @@ public class UserRepository {
                 userData.optString("full_name", ""),
                 userData.optString("user_type", "")
             );
+            } catch (Exception e) {
+                // Return null for malformed user records
+                return null;
+            }
         }
         return null;
     }

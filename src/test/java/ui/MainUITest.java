@@ -1407,6 +1407,683 @@ public class MainUITest {
         assertTrue(output.contains("Different Name"));
     }
 
+    // ==================== Scroll Management Tests ====================
+    
+    @Test
+    @Order(59)
+    @DisplayName("Should handle upload scroll with direct text input")
+    void testUploadScrollDirectText() {
+        String input = "4\n" +           // Choose Upload Scroll
+                      "Test Scroll\n" +  // Title
+                      "1\n" +            // Text type
+                      "1\n" +            // Direct input
+                      "Hello World\n" +  // Content
+                      "END\n" +          // End content
+                      "\n" +             // Continue
+                      "8\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Upload Scroll"));
+        assertTrue(output.contains("Scroll uploaded successfully"));
+    }
+    
+    @Test
+    @Order(60)
+    @DisplayName("Should reject upload with empty title")
+    void testUploadScrollEmptyTitle() {
+        String input = "4\n" +    // Choose Upload Scroll
+                      "\n" +      // Empty title
+                      "\n" +      // Continue
+                      "8\n";      // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Title cannot be empty"));
+    }
+    
+    @Test
+    @Order(61)
+    @DisplayName("Should reject upload with invalid content type choice")
+    void testUploadScrollInvalidType() {
+        String input = "4\n" +           // Choose Upload Scroll
+                      "Test Scroll\n" +  // Title
+                      "3\n" +            // Invalid type choice
+                      "\n" +             // Continue
+                      "8\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid content type choice"));
+    }
+    
+    @Test
+    @Order(62)
+    @DisplayName("Should reject direct input for PDF type")
+    void testUploadScrollDirectInputForPDF() {
+        String input = "4\n" +           // Choose Upload Scroll
+                      "Test PDF\n" +     // Title
+                      "2\n" +            // PDF type
+                      "1\n" +            // Direct input (invalid for PDF)
+                      "\n" +             // Continue
+                      "8\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Direct input is only available for text content"));
+    }
+    
+    @Test
+    @Order(63)
+    @DisplayName("Should handle upload from non-existent file")
+    void testUploadScrollNonExistentFile() {
+        String input = "4\n" +                    // Choose Upload Scroll
+                      "Test Scroll\n" +           // Title
+                      "1\n" +                     // Text type
+                      "2\n" +                     // Upload from file
+                      "nonexistent_file.txt\n" +  // Non-existent file
+                      "\n" +                      // Continue
+                      "8\n";                      // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("File not found"));
+    }
+    
+    @Test
+    @Order(64)
+    @DisplayName("Should display view my scrolls when user has no scrolls")
+    void testViewMyScrollsEmpty() {
+        String input = "6\n" +   // View My Scrolls
+                      "\n" +     // Continue
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("My Scrolls"));
+        assertTrue(output.contains("You have not uploaded any scrolls yet"));
+    }
+    
+    @Test
+    @Order(65)
+    @DisplayName("Should display user's scrolls in view my scrolls")
+    void testViewMyScrollsWithScrolls() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "My Test Scroll", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Test content".getBytes()
+        );
+        
+        String input = "6\n" +   // View My Scrolls
+                      "\n" +     // Continue
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("My Scrolls"));
+        assertTrue(output.contains("My Test Scroll"));
+        assertTrue(output.contains("Total: 1 scroll(s)"));
+    }
+    
+    @Test
+    @Order(66)
+    @DisplayName("Should handle download scroll with empty database")
+    void testDownloadScrollEmpty() {
+        String input = "5\n" +   // Download Scroll
+                      "\n" +     // Continue
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Download Scroll"));
+        assertTrue(output.contains("No scrolls available to download"));
+    }
+    
+    @Test
+    @Order(67)
+    @DisplayName("Should display scrolls in download menu")
+    void testDownloadScrollWithScrolls() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Downloadable Scroll", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Download me".getBytes()
+        );
+        
+        String input = "5\n" +   // Download Scroll
+                      "q\n" +    // Quit
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Download Scroll"));
+        assertTrue(output.contains("Downloadable Scroll"));
+        assertTrue(output.contains("download <number>"));
+    }
+    
+    @Test
+    @Order(68)
+    @DisplayName("Should handle pagination in download scroll")
+    void testDownloadScrollPagination() throws Exception {
+        // Upload multiple scrolls
+        for (int i = 1; i <= 12; i++) {
+            bootstrap.Bootstrap.scrollService().upload(
+                "Scroll " + i, 
+                testUser.getUserId(), 
+                "text/plain", 
+                ("Content " + i).getBytes()
+            );
+        }
+        
+        String input = "5\n" +   // Download Scroll
+                      "n\n" +    // Next page
+                      "p\n" +    // Previous page
+                      "q\n" +    // Quit
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("page 1 of 2") || output.contains("page 2 of 2"));
+    }
+    
+    @Test
+    @Order(69)
+    @DisplayName("Should handle edit/delete menu with no scrolls")
+    void testEditDeleteScrollsEmpty() {
+        String input = "7\n" +   // Edit/Delete My Scrolls
+                      "\n" +     // Continue
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit/Delete My Scrolls"));
+        assertTrue(output.contains("You have not uploaded any scrolls yet"));
+    }
+    
+    @Test
+    @Order(70)
+    @DisplayName("Should display scrolls in edit/delete menu")
+    void testEditDeleteScrollsWithScrolls() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Editable Scroll", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Edit me".getBytes()
+        );
+        
+        String input = "7\n" +   // Edit/Delete My Scrolls
+                      "q\n" +    // Quit
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit/Delete My Scrolls"));
+        assertTrue(output.contains("Editable Scroll"));
+        assertTrue(output.contains("edit <number>"));
+        assertTrue(output.contains("delete <number>"));
+    }
+    
+    @Test
+    @Order(71)
+    @DisplayName("Should handle delete scroll with confirmation")
+    void testDeleteScrollWithConfirmation() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Delete Me", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "To be deleted".getBytes()
+        );
+        
+        String input = "7\n" +      // Edit/Delete My Scrolls
+                      "delete 1\n" + // Delete first scroll
+                      "yes\n" +      // Confirm deletion
+                      "\n" +         // Continue
+                      "8\n";         // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Delete Scroll"));
+        assertTrue(output.contains("Scroll deleted successfully"));
+    }
+    
+    @Test
+    @Order(72)
+    @DisplayName("Should handle cancel delete scroll")
+    void testCancelDeleteScroll() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Keep Me", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Keep this".getBytes()
+        );
+        
+        String input = "7\n" +      // Edit/Delete My Scrolls
+                      "delete 1\n" + // Delete first scroll
+                      "no\n" +       // Cancel deletion
+                      "\n" +         // Continue
+                      "q\n" +        // Quit
+                      "8\n";         // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Deletion cancelled"));
+    }
+    
+    @Test
+    @Order(73)
+    @DisplayName("Should handle edit scroll title")
+    void testEditScrollTitle() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Old Title", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +       // Edit/Delete My Scrolls
+                      "edit 1\n" +    // Edit first scroll
+                      "1\n" +         // Change title
+                      "New Title\n" + // New title
+                      "\n" +          // Continue
+                      "q\n" +         // Quit
+                      "8\n";          // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit Scroll"));
+        assertTrue(output.contains("Title updated successfully"));
+    }
+    
+    @Test
+    @Order(74)
+    @DisplayName("Should reject edit scroll with empty title")
+    void testEditScrollEmptyTitle() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Original Title", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +    // Edit/Delete My Scrolls
+                      "edit 1\n" + // Edit first scroll
+                      "1\n" +      // Change title
+                      "\n" +       // Empty title
+                      "\n" +       // Continue
+                      "q\n" +      // Quit
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Title cannot be empty"));
+    }
+    
+    @Test
+    @Order(75)
+    @DisplayName("Should handle edit scroll type")
+    void testEditScrollType() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Type Change", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +    // Edit/Delete My Scrolls
+                      "edit 1\n" + // Edit first scroll
+                      "2\n" +      // Change type
+                      "2\n" +      // PDF type
+                      "\n" +       // Continue
+                      "q\n" +      // Quit
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Type updated successfully"));
+    }
+    
+    @Test
+    @Order(76)
+    @DisplayName("Should handle cancel edit scroll")
+    void testCancelEditScroll() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "No Change", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +    // Edit/Delete My Scrolls
+                      "edit 1\n" + // Edit first scroll
+                      "4\n" +      // Cancel
+                      "\n" +       // Continue
+                      "q\n" +      // Quit
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Edit cancelled"));
+    }
+    
+    @Test
+    @Order(77)
+    @DisplayName("Should handle invalid scroll number in edit/delete")
+    void testInvalidScrollNumberEditDelete() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Only One", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +      // Edit/Delete My Scrolls
+                      "delete 99\n" + // Invalid number
+                      "q\n" +        // Quit
+                      "8\n";         // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid scroll number"));
+    }
+    
+    @Test
+    @Order(78)
+    @DisplayName("Should handle pagination in edit/delete scrolls")
+    void testEditDeleteScrollsPagination() throws Exception {
+        // Upload multiple scrolls
+        for (int i = 1; i <= 12; i++) {
+            bootstrap.Bootstrap.scrollService().upload(
+                "Edit Scroll " + i, 
+                testUser.getUserId(), 
+                "text/plain", 
+                ("Content " + i).getBytes()
+            );
+        }
+        
+        String input = "7\n" +   // Edit/Delete My Scrolls
+                      "n\n" +    // Next page
+                      "p\n" +    // Previous page
+                      "q\n" +    // Quit
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("page") && (output.contains("of 2") || output.contains("of 1")));
+    }
+    
+    @Test
+    @Order(79)
+    @DisplayName("Should handle browse all scrolls menu")
+    void testBrowseAllScrolls() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Browse Me", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Browse content".getBytes()
+        );
+        
+        String input = "3\n" +     // Browse All Scrolls
+                      "\n" +       // Blank search
+                      "\n" +       // Blank type filter
+                      "q\n" +      // Quit
+                      "\n" +       // Continue
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Browse All Scrolls"));
+    }
+    
+    @Test
+    @Order(80)
+    @DisplayName("Should handle edit content with direct input")
+    void testEditScrollContentDirectInput() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Edit Content", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Old content".getBytes()
+        );
+        
+        String input = "7\n" +          // Edit/Delete My Scrolls
+                      "edit 1\n" +       // Edit first scroll
+                      "3\n" +            // Replace content
+                      "1\n" +            // Direct input
+                      "New content\n" +  // Content
+                      "END\n" +          // End content
+                      "\n" +             // Continue
+                      "q\n" +            // Quit
+                      "8\n";             // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Content updated successfully"));
+    }
+    
+    @Test
+    @Order(81)
+    @DisplayName("Should reject direct input for non-text scroll in edit")
+    void testEditScrollContentDirectInputForPDF() throws Exception {
+        // Upload a PDF scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "PDF Scroll", 
+            testUser.getUserId(), 
+            "application/pdf", 
+            "PDF content".getBytes()
+        );
+        
+        String input = "7\n" +    // Edit/Delete My Scrolls
+                      "edit 1\n" + // Edit first scroll
+                      "3\n" +      // Replace content
+                      "1\n" +      // Direct input (invalid for PDF)
+                      "\n" +       // Continue
+                      "q\n" +      // Quit
+                      "8\n";       // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Direct input is only available for text content"));
+    }
+    
+    @Test
+    @Order(82)
+    @DisplayName("Should handle unknown command in edit/delete menu")
+    void testEditDeleteUnknownCommand() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Command Test", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +      // Edit/Delete My Scrolls
+                      "invalid\n" +  // Unknown command
+                      "q\n" +        // Quit
+                      "8\n";         // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Unknown command"));
+    }
+    
+    @Test
+    @Order(83)
+    @DisplayName("Should handle invalid number format in edit command")
+    void testEditDeleteInvalidNumberFormat() throws Exception {
+        // Upload a scroll first
+        bootstrap.Bootstrap.scrollService().upload(
+            "Number Test", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "Content".getBytes()
+        );
+        
+        String input = "7\n" +        // Edit/Delete My Scrolls
+                      "edit abc\n" +   // Invalid number
+                      "q\n" +          // Quit
+                      "8\n";           // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("Invalid number format"));
+    }
+    
+    @Test
+    @Order(84)
+    @DisplayName("Should only show user's own scrolls in view my scrolls")
+    void testViewMyScrollsOnlyOwnScrolls() throws Exception {
+        // Upload scroll from test user
+        bootstrap.Bootstrap.scrollService().upload(
+            "My Scroll", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "My content".getBytes()
+        );
+        
+        // Upload scroll from different user
+        bootstrap.Bootstrap.scrollService().upload(
+            "Other Scroll", 
+            "otheruser", 
+            "text/plain", 
+            "Other content".getBytes()
+        );
+        
+        String input = "6\n" +   // View My Scrolls
+                      "\n" +     // Continue
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("My Scroll"));
+        assertFalse(output.contains("Other Scroll"));
+        assertTrue(output.contains("Total: 1 scroll(s)"));
+    }
+    
+    @Test
+    @Order(85)
+    @DisplayName("Should only allow editing own scrolls")
+    void testEditDeleteOnlyOwnScrolls() throws Exception {
+        // Upload scroll from test user
+        bootstrap.Bootstrap.scrollService().upload(
+            "My Scroll", 
+            testUser.getUserId(), 
+            "text/plain", 
+            "My content".getBytes()
+        );
+        
+        // Upload scroll from different user
+        bootstrap.Bootstrap.scrollService().upload(
+            "Other Scroll", 
+            "otheruser", 
+            "text/plain", 
+            "Other content".getBytes()
+        );
+        
+        String input = "7\n" +   // Edit/Delete My Scrolls
+                      "q\n" +    // Quit
+                      "8\n";     // Logout
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        MainUI mainUI = new MainUI(testUser, mockAuthUI);
+        mainUI.display();
+        
+        String output = outputStream.toString();
+        assertTrue(output.contains("My Scroll"));
+        assertFalse(output.contains("Other Scroll"));
+    }
+
     private void deleteDirectory(File directory) {
         if (directory.exists()) {
             File[] files = directory.listFiles();
