@@ -25,6 +25,36 @@ public class AuthUI {
         this.authService = new AuthServiceImpl();
         this.scanner = new Scanner(System.in);
         this.currentUser = null;
+        
+        // Seed default admin user if it doesn't exist
+        seedDefaultAdmin();
+    }
+    
+    /**
+     * Seeds a default admin user if no admin exists
+     * This ensures there's always at least one admin account
+     */
+    private void seedDefaultAdmin() {
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        internal.models.schemas.User existingAdmin = userRepo.findByUsername("admin");
+        
+        if (existingAdmin == null) {
+            // Create default admin account
+            String adminId = userRepo.generateUserId();
+            AuthResult result = authService.register(
+                adminId,
+                "admin",
+                "admin123",
+                "admin@vsas.system",
+                "0400000000",
+                "System Administrator",
+                "admin"
+            );
+            
+            if (result.isSuccess()) {
+                System.out.println("✓ Default admin account created (username: admin, password: admin123)");
+            }
+        }
     }
 
     /**

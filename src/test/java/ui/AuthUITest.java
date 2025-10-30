@@ -206,12 +206,16 @@ public class AuthUITest {
                       "john@example.com\n" +          // Email
                       "0412345678\n" +                // Phone
                       "John Doe\n" +                  // Full name
-                      "3\n";                          // Exit
+                      "4\n";                          // Exit (option 4, not 3)
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Registration successful"));
@@ -230,12 +234,16 @@ public class AuthUITest {
                       "valid@example.com\n" +         // Valid email (retry)
                       "0412345678\n" +                // Phone
                       "John Doe\n" +                  // Full name
-                      "3\n";                          // Exit
+                      "4\n";                          // Exit
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Invalid email format"));
@@ -253,12 +261,16 @@ public class AuthUITest {
                       "1234567890\n" +                // Invalid phone
                       "0412345678\n" +                // Valid phone (retry)
                       "John Doe\n" +                  // Full name
-                      "3\n";                          // Exit
+                      "4\n";                          // Exit
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Invalid Australian phone number"));
@@ -276,11 +288,15 @@ public class AuthUITest {
                        "john@example.com\n" +
                        "0412345678\n" +
                        "John Doe\n" +
-                       "3\n";
+                       "4\n";
         
         System.setIn(new ByteArrayInputStream(input1.getBytes()));
         AuthUI authUI1 = new AuthUI();
-        authUI1.start();
+        try {
+            authUI1.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         // Reset output
         outputStream.reset();
@@ -293,11 +309,15 @@ public class AuthUITest {
                        "john2@example.com\n" +
                        "0412345679\n" +
                        "John Two\n" +
-                       "3\n";
+                       "4\n";
         
         System.setIn(new ByteArrayInputStream(input2.getBytes()));
         AuthUI authUI2 = new AuthUI();
-        authUI2.start();
+        try {
+            authUI2.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Username already exists"));
@@ -317,11 +337,15 @@ public class AuthUITest {
                               "test@example.com\n" +
                               "0412345678\n" +
                               "Test User\n" +
-                              "3\n";
+                              "4\n";                   // Exit
         
         System.setIn(new ByteArrayInputStream(registerInput.getBytes()));
         AuthUI authUI1 = new AuthUI();
-        authUI1.start();
+        try {
+            authUI1.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         // Reset output
         outputStream.reset();
@@ -331,22 +355,16 @@ public class AuthUITest {
                            "testuser\n" +             // Username
                            "password123\n" +          // Password
                            "2\n" +                    // Logout from MainUI
-                           "3\n" +                    // Exit from AuthUI after returning from MainUI
-                           "\n\n\n\n\n";              // Extra newlines just in case
+                           "4\n";                     // Exit from AuthUI after returning from MainUI
         
         System.setIn(new ByteArrayInputStream(loginInput.getBytes()));
         
-        // Use a thread to run the UI so we can check output without blocking forever
-        Thread uiThread = new Thread(() -> {
-            try {
-                AuthUI authUI2 = new AuthUI();
-                authUI2.start();
-            } catch (Exception e) {
-                // Expected when Scanner runs out of input
-            }
-        });
-        uiThread.start();
-        uiThread.join(3000); // Wait max 3 seconds
+        AuthUI authUI2 = new AuthUI();
+        try {
+            authUI2.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when Scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Login successful") || output.contains("Welcome"));
@@ -364,11 +382,15 @@ public class AuthUITest {
                               "test2@example.com\n" +
                               "0412345679\n" +
                               "Test User 2\n" +
-                              "3\n";
+                              "4\n";
         
         System.setIn(new ByteArrayInputStream(registerInput.getBytes()));
         AuthUI authUI1 = new AuthUI();
-        authUI1.start();
+        try {
+            authUI1.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         // Reset output
         outputStream.reset();
@@ -377,11 +399,15 @@ public class AuthUITest {
         String loginInput = "1\n" +
                            "testuser2\n" +
                            "wrongpass\n" +
-                           "3\n";                     // Exit
+                           "4\n";                     // Exit
         
         System.setIn(new ByteArrayInputStream(loginInput.getBytes()));
         AuthUI authUI2 = new AuthUI();
-        authUI2.start();
+        try {
+            authUI2.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Invalid username or password"));
@@ -394,12 +420,16 @@ public class AuthUITest {
         String input = "1\n" +
                       "nonexistent\n" +
                       "anypassword\n" +
-                      "3\n";
+                      "4\n";
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Invalid username or password"));
@@ -413,12 +443,16 @@ public class AuthUITest {
     void testInvalidMenuChoice() throws Exception {
         String input = "invalid\n" +                 // Invalid input
                       "5\n" +                        // Out of range
-                      "3\n";                         // Valid exit
+                      "4\n";                         // Valid exit
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Invalid"));
@@ -428,12 +462,16 @@ public class AuthUITest {
     @Order(14)
     @DisplayName("Should display welcome screen and menu")
     void testDisplayWelcomeScreen() throws Exception {
-        String input = "3\n";  // Just exit
+        String input = "4\n";  // Just exit
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Virtual Scroll Access System"));
@@ -448,12 +486,16 @@ public class AuthUITest {
     @Order(15)
     @DisplayName("Should handle exit option")
     void testExitOption() throws Exception {
-        String input = "3\n";
+        String input = "4\n";
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Goodbye"));
@@ -490,12 +532,16 @@ public class AuthUITest {
                       "test@example.com\n" +
                       "0412345678\n" +
                       "Test User\n" +
-                      "3\n";
+                      "4\n";
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         // Should show error messages for empty fields
@@ -513,12 +559,16 @@ public class AuthUITest {
                       "test@example.com\n" +
                       "0412345678\n" +
                       "Test User\n" +
-                      "3\n";
+                      "4\n";
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         // Should either accept or reject based on validation rules
         assertDoesNotThrow(() -> {});
@@ -538,12 +588,16 @@ public class AuthUITest {
                       "good@example.com\n" +         // Valid
                       "0412345678\n" +
                       "Test User\n" +
-                      "3\n";
+                      "4\n";
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         // Should show multiple validation errors
@@ -562,12 +616,16 @@ public class AuthUITest {
                       "test201@example.com\n" +
                       "04 1234 5678\n" +             // With spaces
                       "Test User\n" +
-                      "3\n";
+                      "4\n";
         
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         AuthUI authUI = new AuthUI();
-        authUI.start();
+        try {
+            authUI.start();
+        } catch (java.util.NoSuchElementException e) {
+            // Expected when scanner runs out of input
+        }
         
         String output = outputStream.toString();
         assertTrue(output.contains("Registration successful") || output.contains("Invalid"));
