@@ -226,6 +226,14 @@ public class AuthUI {
         System.out.print("Username: ");
         String username = scanner.nextLine().trim();
 
+        // Immediately check if username already exists
+        auth.repository.UserRepository ur = new auth.repository.UserRepository();
+        if (ur.findByUsername(username) != null) {
+            System.out.println("\n✗ Username already exists");
+            System.out.println("Please try again with a different username.");
+            return;
+        }
+
         System.out.print("Password: ");
         String password = readPassword();
         while (password.length() < 8) {

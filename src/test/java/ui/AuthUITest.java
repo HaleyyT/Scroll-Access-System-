@@ -270,9 +270,10 @@ public class AuthUITest {
     void testDuplicateUsernameRegistration() throws Exception {
         // First registration
         String input1 = "2\n" +
+                       "y\n" +                       // Yes to custom ID
                        "user1\n" +
                        "john\n" +
-                       "pass123\n" +
+                       "password123\n" +
                        "john@example.com\n" +
                        "0412345678\n" +
                        "John Doe\n" +
@@ -287,9 +288,10 @@ public class AuthUITest {
         
         // Second registration with same username
         String input2 = "2\n" +
+                       "y\n" +                       // Yes to custom ID
                        "user2\n" +
                        "john\n" +                    // Same username
-                       "different\n" +
+                       "password456\n" +
                        "john2@example.com\n" +
                        "0412345679\n" +
                        "John Two\n" +
