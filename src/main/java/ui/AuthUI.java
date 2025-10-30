@@ -12,6 +12,9 @@ import org.json.JSONObject;
 
 import java.io.Console;
 import java.util.Scanner;
+import javax.swing.JPasswordField;
+import javax.swing.JOptionPane;
+import java.awt.GraphicsEnvironment;
 
 /**
  * Authentication UI for login and registration
@@ -371,14 +374,31 @@ public class AuthUI {
      * @return the password as a String
      */
     private String readPassword() {
+        // Prefer GUI when not headless
+        if (!GraphicsEnvironment.isHeadless()) {
+            // Use a GUI dialog when not headless
+            JPasswordField pwd = new JPasswordField();
+            int option = JOptionPane.showConfirmDialog(
+                null,
+                pwd,
+                "Enter Password",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE
+            );
+            if (option == JOptionPane.OK_OPTION) {
+                return new String(pwd.getPassword());
+            }
+            // Cancelled -> return empty so callers can handle retry logic
+            return "";
+        }
+
         Console console = System.console();
         if (console != null) {
             // Console available - use readPassword for hidden input
             char[] passwordChars = console.readPassword();
             return new String(passwordChars);
         } else {
-            // Console not available (e.g., in IDE) - fall back to Scanner
-            // Note: password will be visible in this case
+            // Headless environment: fall back to Scanner (visible input)
             return scanner.nextLine();
         }
     }
