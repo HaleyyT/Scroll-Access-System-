@@ -108,12 +108,22 @@ public class AuthUITest {
         if (userFile.exists()) userFile.delete();
         if (passwordFile.exists()) passwordFile.delete();
 
-        // Start UI which triggers seeding
-        AuthUI authUI = new AuthUI();
+        // Manually seed admin like App.main() does
+        auth.repository.UserRepository userRepo = new auth.repository.UserRepository();
+        auth.service.AuthService authService = new auth.service.AuthServiceImpl();
+        String adminId = userRepo.generateUserId();
+        authService.register(
+            adminId,
+            "admin",
+            "admin123",
+            "admin@vsas.system",
+            "0400000000",
+            "System Administrator",
+            "admin"
+        );
 
         // Verify admin user exists
-        auth.repository.UserRepository ur = new auth.repository.UserRepository();
-        internal.models.schemas.User admin = ur.findByUsername("admin");
+        internal.models.schemas.User admin = userRepo.findByUsername("admin");
         assertNotNull(admin, "Admin user should be seeded");
         assertEquals("admin", admin.getUsername());
 
@@ -281,15 +291,14 @@ public class AuthUITest {
     @DisplayName("Should reject duplicate username registration")
     void testDuplicateUsernameRegistration() throws Exception {
         // First registration
-        String input1 = "2\n" +
-                       "y\n" +                       // Yes to custom ID
-                       "user1\n" +
-                       "john\n" +
-                       "password123\n" +
-                       "john@example.com\n" +
-                       "0412345678\n" +
-                       "John Doe\n" +
-                       "4\n";
+        String input1 = "2\n" +                       // Select register
+                       "user1\n" +                   // User ID
+                       "john\n" +                    // Username
+                       "password123\n" +             // Password
+                       "john@example.com\n" +        // Email
+                       "0412345678\n" +              // Phone
+                       "John Doe\n" +                // Full Name
+                       "4\n";                        // Exit
         
         System.setIn(new ByteArrayInputStream(input1.getBytes()));
         AuthUI authUI1 = new AuthUI();
@@ -303,15 +312,10 @@ public class AuthUITest {
         outputStream.reset();
         
         // Second registration with same username
-        String input2 = "2\n" +
-                       "y\n" +                       // Yes to custom ID
-                       "user2\n" +
-                       "john\n" +                    // Same username
-                       "password456\n" +
-                       "john2@example.com\n" +
-                       "0412345679\n" +
-                       "John Two\n" +
-                       "4\n";
+        String input2 = "2\n" +                       // Select register
+                       "user2\n" +                   // User ID (different)
+                       "john\n" +                    // Username (same - should fail)
+                       "4\n";                        // Exit
         
         System.setIn(new ByteArrayInputStream(input2.getBytes()));
         AuthUI authUI2 = new AuthUI();
