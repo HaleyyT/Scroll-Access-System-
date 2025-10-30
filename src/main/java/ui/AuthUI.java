@@ -8,17 +8,23 @@ import java.util.Scanner;
 import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 
+import org.json.JSONObject;
+
 import auth.model.AuthResult;
 import auth.service.AuthService;
 import auth.service.AuthServiceImpl;
 import internal.models.Database;
+import internal.models.Schema;
 import internal.models.schemas.User;
+import internal.query.Request;
+import internal.query.Response;
 
 /**
  * Authentication UI for login and registration
  * Handles user authentication flow and transitions to main UI
  */
 public class AuthUI {
+    private final Database db;
     private final AuthService authService;
     private final Scanner scanner;
     private User currentUser;
@@ -31,7 +37,7 @@ public class AuthUI {
 
     public AuthUI() {
         // Initialize database
-        Database.getInstance();
+        this.db = Database.getInstance();
         
         this.authService = new AuthServiceImpl();
         this.scanner = new Scanner(System.in);
@@ -152,9 +158,51 @@ public class AuthUI {
         System.out.println("           Registration");
         System.out.println("==========================================");
 
-        // Collect user information
-        System.out.print("User ID (customizable, must be unique): ");
-        String userId = scanner.nextLine().trim();
+        // Ask if user wants a custom ID
+        System.out.print("Would you like to set a custom User ID? [y/N]: ");
+        String customiseIDChoice = scanner.nextLine().trim().toLowerCase();
+        String userId;
+
+        if (customiseIDChoice.equals("y") || customiseIDChoice.equals("yes")) {
+            // User wants a custom ID
+            System.out.print("Enter custom User ID: ");
+            userId = scanner.nextLine().trim();
+            
+            if (userId.isEmpty()) {
+                System.out.println("\n✗ User ID cannot be empty.");
+                System.out.println("Please try again.");
+                return;
+            }
+        } else {
+            // Auto-generate ID by finding the largest integer ID and incrementing
+            Request request = new Request(Schema.USERS.tableName());
+            Response response = db.read(request);
+            
+            if (response.isSuccess() && response.getData() instanceof JSONObject) {
+                JSONObject allUsers = (JSONObject) response.getData();
+                int maxId = 0;
+                
+                // Find the largest numeric ID
+                for (String key : allUsers.keySet()) {
+                    try {
+                        int numericId = Integer.parseInt(key);
+                        if (numericId > maxId) {
+                            maxId = numericId;
+                        }
+                    } catch (NumberFormatException e) {
+                        // Skip non-numeric IDs
+                    }
+                }
+                
+                // Increment to get the next ID
+                userId = String.valueOf(maxId + 1);
+                System.out.println("Auto-generated User ID: " + userId);
+            } else {
+                System.out.println("\n✗ Error reading user data: " + response.getMessage());
+                System.out.println("Please try again.");
+                return;
+            }
+        }
 
         System.out.print("Username: ");
         String username = scanner.nextLine().trim();
