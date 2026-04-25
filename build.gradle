@@ -79,3 +79,8 @@ tasks.register('runWriteExample', JavaExec) {
     mainClass = 'internal.examples.DatabaseWriteExample'
 }
 
+// Run the lightweight web foundation that serves the API and frontend shell.
+tasks.register('runWeb', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'web.WebApp'
+}

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VSAS Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">VSAS</span>
+        <div>
+          <p class="eyebrow">Digital Archive</p>
+          <h1>Virtual Scroll Access System</h1>
+        </div>
+      </div>
+      <nav class="topnav">
+        <a href="#catalogue">Catalogue</a>
+        <a href="#membership">Membership</a>
+        <a href="#studio">Studio</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Modern archive experience</p>
+          <h2>Clean access to rare material, with a calmer interface and stronger visual identity.</h2>
+          <p class="lead">
+            This web foundation keeps your Java logic in place while introducing a polished archive front end:
+            editorial typography, premium browsing surfaces, subtle motion, and friction-light user flows.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#catalogue">Browse scrolls</a>
+            <a class="button ghost" href="#membership">Try login & register</a>
+          </div>
+        </div>
+        <aside class="hero-panel">
+          <div class="hero-card">
+            <p class="label">Foundation status</p>
+            <ul class="status-list">
+              <li>Java API shell online</li>
+              <li>Frontend served from backend</li>
+              <li>Archive design system seeded</li>
+              <li>Upload, preview, and auth wiring ready</li>
+            </ul>
+          </div>
+          <div class="hero-metric">
+            <span>Archive tone</span>
+            <strong>Editorial, calm, premium</strong>
+          </div>
+        </aside>
+      </section>
+
+      <section class="grid-section" id="catalogue">
+        <div class="section-heading">
+          <p class="eyebrow">Catalogue</p>
+          <h3>Browse scrolls through a card-first archive layout.</h3>
+        </div>
+
+        <div class="catalogue-layout">
+          <div class="catalogue-panel">
+            <div class="panel-header">
+              <div>
+                <p class="label">Live collection</p>
+                <h4>Recent scrolls</h4>
+              </div>
+              <button class="button subtle" id="refresh-scrolls" type="button">Refresh</button>
+            </div>
+            <div class="scroll-grid" id="scroll-grid"></div>
+          </div>
+
+          <div class="preview-panel">
+            <p class="label">Preview</p>
+            <h4 id="preview-title">Select a scroll</h4>
+            <p class="preview-meta" id="preview-meta">Choose any card to load a quick excerpt.</p>
+            <pre class="preview-copy" id="preview-copy">Preview text will appear here.</pre>
+            <a class="button ghost" id="preview-download" href="#" download hidden>Download scroll</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid-section" id="membership">
+        <div class="section-heading">
+          <p class="eyebrow">Membership</p>
+          <h3>Simple account flows with low friction.</h3>
+        </div>
+
+        <div class="forms-layout">
+          <form class="surface" id="login-form">
+            <p class="label">Sign in</p>
+            <h4>Return to your archive desk</h4>
+            <label>
+              <span>Username</span>
+              <input name="username" placeholder="admin" required>
+            </label>
+            <label>
+              <span>Password</span>
+              <input name="password" type="password" placeholder="admin123" required>
+            </label>
+            <button class="button primary" type="submit">Login</button>
+            <p class="form-message" id="login-message"></p>
+          </form>
+
+          <form class="surface" id="register-form">
+            <p class="label">Register</p>
+            <h4>Create a reader account</h4>
+            <label>
+              <span>Full name</span>
+              <input name="fullName" placeholder="Haley Tran" required>
+            </label>
+            <label>
+              <span>Username</span>
+              <input name="username" placeholder="haley" required>
+            </label>
+            <label>
+              <span>Email</span>
+              <input name="email" type="email" placeholder="haley@example.com" required>
+            </label>
+            <label>
+              <span>Phone number</span>
+              <input name="phoneNumber" placeholder="0400 000 000" required>
+            </label>
+            <label>
+              <span>Password</span>
+              <input name="password" type="password" placeholder="Minimum 8 characters" required>
+            </label>
+            <button class="button primary" type="submit">Register</button>
+            <p class="form-message" id="register-message"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="grid-section" id="studio">
+        <div class="section-heading">
+          <p class="eyebrow">Studio</p>
+          <h3>Upload a text-based scroll into the collection.</h3>
+        </div>
+
+        <div class="studio-layout">
+          <form class="surface upload-form" id="upload-form">
+            <p class="label">Upload</p>
+            <h4>Add a new text scroll</h4>
+            <label>
+              <span>Scroll title</span>
+              <input name="title" placeholder="Field Notes on Restoration" required>
+            </label>
+            <label>
+              <span>Owner ID</span>
+              <input name="ownerId" placeholder="haley" required>
+            </label>
+            <label>
+              <span>Content</span>
+              <textarea name="content" rows="9" placeholder="Paste or write the text content for this scroll." required></textarea>
+            </label>
+            <button class="button primary" type="submit">Upload scroll</button>
+            <p class="form-message" id="upload-message"></p>
+          </form>
+
+          <div class="surface vision-panel">
+            <p class="label">Visual direction</p>
+            <h4>Why this shell already feels different</h4>
+            <ul class="vision-list">
+              <li>Typography pairs a literary serif with a modern sans.</li>
+              <li>Spacing is generous, calm, and deliberately non-dashboardy.</li>
+              <li>Cards and panels use warm neutrals with copper accents.</li>
+              <li>Motion stays subtle: hover lifts, reveal timing, and soft gradients.</li>
+              <li>Flows are reduced to browse, preview, sign in, register, and upload.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
